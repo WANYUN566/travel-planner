@@ -2245,6 +2245,8 @@ const ZONES={
 };
 // 指定每天去哪一區（依 ZONES 的區號）：沖繩第 1 天中部、第 2 天北部、第 3 天南部（離機場近），之後照一般方式排
 const DAY_ZONES={沖繩:[[2,4],[3],[0,1]]};
+// 第一天、最後一天（抵達、回程）只排這幾區：市中心或離機場近的地方；遠的區域留到中間幾天
+const EDGE_ZONES={京都:[0,1,2],大阪:[0,1,2],首爾:[0,1],釜山:[0,1],濟州:[0,5],福岡:[0,1],札幌:[0],香港:[0,1,2],曼谷:[0,1,2,4]};
 function nearN(city,a,b){
   if(a==='多處'||b==='多處')return 10;
   if(a===b)return 30;
@@ -2320,6 +2322,11 @@ function plan(o){
           fp=inT.length?inT:(later?[]:fp.filter(x=>!fz.has(zoneOf(x.a))));
         }
       }
+      const EZ=!DZ&&o.days>=2&&EDGE_ZONES[o.dest],d0=days.length,edge=d0===0||d0===o.days-1;
+      if(EZ&&edge&&fp.length){ // 抵達、回程那天：挑的景點先排近的，遠的留到中間幾天
+        const inE=fp.filter(x=>EZ.includes(zoneOf(x.a)));
+        fp=inE.length?inE:(d0===0&&o.days>=3?[]:fp);
+      }
       if(fp.length){
         const per=Math.max(1,Math.min(ns,Math.ceil(fp.length/left)));
         const gz={};fp.forEach(x=>{(gz[zoneOf(x.a)]=gz[zoneOf(x.a)]||[]).push(x)});
@@ -2343,6 +2350,8 @@ function plan(o){
     const pfz=new Set(o.pick?F.filter(f=>o.pick.has(f[0])&&!uF.has(f[0])&&!usedF.has(f[0])).map(f=>zoneOf(f[1])):[]);
     const ord=(DAY_ZONES[o.dest]||[])[days.length];
     if(ord){const ok=Object.keys(g).filter(k=>ord.includes(+k));if(ok.length)Object.keys(g).forEach(k=>{if(!ok.includes(k))delete g[k]})}
+    const EZ=!ord&&o.days>=2&&(days.length===0||days.length===o.days-1)&&EDGE_ZONES[o.dest];
+    if(EZ){const ok=Object.keys(g).filter(k=>EZ.includes(+k));if(ok.length)Object.keys(g).forEach(k=>{if(!ok.includes(k))delete g[k]})}
     let best=null;
     for(const k in g){
       const arr=g[k].sort((a,b)=>ss(b)-ss(a)).slice(0,ns);

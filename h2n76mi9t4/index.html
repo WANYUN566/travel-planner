@@ -2220,6 +2220,8 @@ const ZONES={
 香港:[['中環','銅鑼灣'],['尖沙咀','油麻地','旺角','深水埗','西九龍','鑽石山'],['大嶼山'],['赤柱','南區']],
 澳門:[['澳門半島'],['氹仔','路氹','路環']]
 };
+// 指定每天去哪一區（依 ZONES 的區號）：沖繩第 1 天北部、第 2 天中部、第 3 天南部，之後照一般方式排
+const DAY_ZONES={沖繩:[[3],[2,4],[0,1]]};
 function nearN(city,a,b){
   if(a==='多處'||b==='多處')return 10;
   if(a===b)return 30;
@@ -2301,6 +2303,8 @@ function plan(o){
     const kidPref=kid||o.likes.includes('k');
     const big=x=>x.h>=3;
     const g={};free.forEach(x=>{(g[zoneOf(x.a)]=g[zoneOf(x.a)]||[]).push(x)});
+    const ord=(DAY_ZONES[o.dest]||[])[days.length];
+    if(ord){const ok=Object.keys(g).filter(k=>ord.includes(+k));if(ok.length)Object.keys(g).forEach(k=>{if(!ok.includes(k))delete g[k]})}
     let best=null;
     for(const k in g){
       const arr=g[k].sort((a,b)=>ss(b)-ss(a)).slice(0,ns);

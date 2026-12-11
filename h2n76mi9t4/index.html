@@ -322,8 +322,8 @@ main{position:relative;z-index:1}
 </div>
 <div class="grp"><p class="grp-t">交通與預算</p>
 <div class="row">
-<fieldset><label class="t" for="trans">交通方式</label>
-<select id="trans"><option value="transit">大眾運輸</option><option value="car">自駕／租車</option><option value="walk">以步行為主</option></select></fieldset>
+<fieldset><legend class="t">交通方式（可複選）</legend>
+<div class="chk" id="trans"><label><input type="checkbox" value="transit" checked>大眾運輸</label><label><input type="checkbox" value="car">自駕／租車</label><label><input type="checkbox" value="walk">以步行為主</label></div></fieldset>
 <fieldset><label class="t" for="bud">預算（每人每天）</label>
 <select id="bud"><option value="1">經濟</option><option value="2" selected>適中</option><option value="3">寬鬆</option></select>
 <div class="meta">金額含餐飲與門票，不含住宿與交通，僅為大致參考。</div></fieldset>
@@ -2169,6 +2169,7 @@ const $m=(x,dest)=>{const sp=x.kind==='景點',lo=sp?300:500,lv=['','NT$'+lo+' �
 const checked=id=>[...document.querySelectorAll('#'+id+' input:checked')].map(i=>i.value);
 const WHO={solo:'自己一人',couple:'情侶／夫妻',friends:'朋友',kid:'家人（有小孩）',elder:'家人（有長輩）'};
 const TR={transit:'大眾運輸',car:'自駕／租車',walk:'以步行為主'};
+const trTxt=t=>(Array.isArray(t)?t:[t]).map(x=>TR[x]).join('＋');
 const BD=['','經濟','適中','寬鬆'];
 
 const NOBEEF=new Set(['林東芳牛肉麵','阿村牛肉湯','松屋或吉野家定食','牛肉麵店（高雄）']);
@@ -2251,6 +2252,7 @@ const REMOTE=new Set(['沖繩','濟州','新竹縣','苗栗縣','南投縣','雲
 const ISLE=new Set(['澎湖縣','金門縣','連江縣']);
 function plan(o){
   needOf(o);
+  if(!Array.isArray(o.trans))o.trans=[o.trans||'transit'];
   const {S,F}=D[o.dest], bud=o.bud, kid=o.who==='kid', eld=o.who==='elder';
   const less=eld||o.avoid.includes('walk');
   const warn=new Set(); let reuse=false;
@@ -2342,9 +2344,9 @@ function plan(o){
     days.push(L.map((x,i)=>({...x,time:tm[i]})));
   }
   if(reuse)warn.add('符合條件的內建項目不足，部分景點或餐廳會重複出現。');
-  if(REMOTE.has(o.dest)&&o.trans!=='car')warn.add('這個地點的大眾運輸班次較少，景點之間常需要租車或包車，請先查好交通再出發。');
+  if(REMOTE.has(o.dest)&&!o.trans.includes('car'))warn.add('這個地點的大眾運輸班次較少，景點之間常需要租車或包車，請先查好交通再出發。');
   if(ISLE.has(o.dest))warn.add('離島的船班與航班會受天氣影響，行程請預留彈性。');
-  if(NOCAR.has(o.dest)&&o.trans==='car')warn.add('這個地點的市區停車與路況較不方便，實際上多數人會改搭大眾運輸。');
+  if(NOCAR.has(o.dest)&&o.trans.length===1&&o.trans[0]==='car')warn.add('這個地點的市區停車與路況較不方便，實際上多數人會改搭大眾運輸。');
   if(o.pick&&o.pick.size){const u=new Set();days.forEach(d=>d.forEach(x=>u.add(x.n)));const miss=[...o.pick].filter(n=>!u.has(n));if(miss.length)warn.add('你挑的有 '+miss.length+' 個沒排進去（天數排不下，或離其他地方比較遠）：'+miss.join('、')+'。可以多加一天，或按「改成自己挑」換掉幾個。')}
   return {days,warn:[...warn]};
 }
@@ -2503,7 +2505,7 @@ function routeHTML(o,r){
 function toText(o,r){
   r=withCus(r);
   const L=['旅遊行程｜'+o.dest+' '+o.days+' 天',
-    WHO[o.who]+'，共 '+o.ppl+' 人｜'+TR[o.trans]+'｜預算：'+BT[o.dest][o.bud-1]];
+    WHO[o.who]+'，共 '+o.ppl+' 人｜'+trTxt(o.trans)+'｜預算：'+BT[o.dest][o.bud-1]];
   if(o.note)L.push('我的提醒：'+o.note);
   warns(o,r).forEach(w=>L.push('注意：'+w));
   L.push('※ 這是依需求挑的建議／示範行程，內容來自內建範例清單，沒有計算實際交通時間或營業時間，出發前請自行確認。','※ 目前不包含航班與住宿，這兩項請另外安排。','※ 每人金額僅供參考，出發前請自行確認。','');
@@ -2574,7 +2576,7 @@ function drawPagesK(o,r,K){
   cx.font=fnt(24,1);cx.fillStyle=P.blue;cx.fillText(TW?'島 內 小 旅 行':'MY  TRIP  PLAN',M+20,y+28);
   cx.font=fnt(Math.round(72*K),1);cx.fillStyle=P.main;cx.fillText(o.dest+'  '+o.days+' 天',M+20,y+120);
   y+=160;
-  const chips=[(WHO[o.who]||'')+' '+o.ppl+' 人',TR[o.trans],'預算 '+BT[o.dest][o.bud-1]];
+  const chips=[(WHO[o.who]||'')+' '+o.ppl+' 人',trTxt(o.trans),'預算 '+BT[o.dest][o.bud-1]];
   cx.font=fnt(24,0);let x0=M+20;
   chips.forEach(t=>{const w=cx.measureText(t).width+36;if(x0+w>W-M){x0=M+20;y+=52}rr(x0,y,w,42,21,'#fff');cx.fillStyle=P.main;cx.fillText(t,x0+18,y+29);x0+=w+12});
   y+=100;
@@ -2788,12 +2790,12 @@ function dayZoneNote(o,d){const sp=d.filter(x=>x.kind==='景點'&&x.a&&x.a!=='�
 function render(o,r,keep){
   const out=$('#out');
   if(r.err){out.innerHTML='<div class="sum"><p class="warn">'+esc(r.err)+'</p></div>';out.hidden=false;return}
-  let h='<div class="sum"><h2>幫你挑好的 '+o.dest+' '+o.days+' 天行程</h2><p>'+WHO[o.who]+'，共 '+o.ppl+' 人｜'+TR[o.trans]+'｜預算：'+BD[o.bud]+'</p>';
+  let h='<div class="sum"><h2>幫你挑好的 '+o.dest+' '+o.days+' 天行程</h2><p>'+WHO[o.who]+'，共 '+o.ppl+' 人｜'+trTxt(o.trans)+'｜預算：'+BD[o.bud]+'</p>';
   h+='<p><strong>這是依你的需求挑好的「建議／示範行程」。</strong>景點和吃的我是從內建的範例清單，照你的喜好、預算和特殊需求挑出來的，每天逛什麼、中間吃什麼都排在一起，不用另外再查。</p>';
   h+='<p>時間只是參考安排，沒有計算實際交通時間或營業時間，出發前請自己確認。</p>';
   h+='<p>目前不包含航班與住宿，這兩項請另外安排。</p>';
   h+='<p>每人金額僅供參考，出發前請自行確認。</p>';
-  if(o.trans==='transit')h+='<p>交通方式目前不會改變景點安排。如果這個地點不適合搭大眾運輸，下面會另外提醒你。</p>';
+  if(o.trans.includes('transit')&&!o.trans.includes('car'))h+='<p>交通方式目前不會改變景點安排。如果這個地點不適合搭大眾運輸，下面會另外提醒你。</p>';
   if(o.note)h+='<p>你的提醒：'+esc(o.note)+'</p>';
   warns(o,r).forEach(w=>h+='<p class="warn">注意：'+esc(w)+'</p>');
   h+='</div>';
@@ -2914,10 +2916,13 @@ function icoOf(x){
 }
 const icoSpan=x=>x.custom?'':'<span class="ico" aria-hidden="true">'+icoOf(x)+'</span>';
 
+// ---------- 交通（複選） ----------
+function transSel(){const t=checked('trans');return t.length?t:['transit']}
+
 // ---------- 我想自己挑 ----------
 let PICK=new Set();
 function formO(){return {dest:$('#dest').value,days:+$('#days').value,who:$('#who').value,ppl:+$('#ppl').value||1,
-  trans:$('#trans').value,bud:+$('#bud').value,likes:checked('likes'),avoid:checked('avoid'),note:$('#note').value.trim(),ban:$('#ban').value.trim()}}
+  trans:transSel(),bud:+$('#bud').value,likes:checked('likes'),avoid:checked('avoid'),note:$('#note').value.trim(),ban:$('#ban').value.trim()}}
 function pickPool(o){
   needOf(o);
   const {S,F}=D[o.dest],bud=o.bud,kid=o.who==='kid',less=o.who==='elder'||o.avoid.includes('walk'),av=o.avoid;
@@ -2984,7 +2989,7 @@ $('#pickbtn').onclick=()=>openPick(formO(),[...PICK]);
 $('#f').addEventListener('submit',e=>{
   e.preventDefault();
   const o={dest:$('#dest').value,days:+$('#days').value,who:$('#who').value,ppl:+$('#ppl').value||1,
-    trans:$('#trans').value,bud:+$('#bud').value,likes:checked('likes'),avoid:checked('avoid'),note:$('#note').value.trim(),ban:$('#ban').value.trim()};
+    trans:transSel(),bud:+$('#bud').value,likes:checked('likes'),avoid:checked('avoid'),note:$('#note').value.trim(),ban:$('#ban').value.trim()};
   $('#pick').hidden=true;
   render(o,plan(o));
 });

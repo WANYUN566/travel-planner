@@ -2278,7 +2278,8 @@ function plan(o){
     let c=p.filter(x=>!used.has(x)&&!ug.has(grp(x.n)));
     if(!c.length){reuse=true;c=p.filter(x=>!day.has(x));if(!c.length)c=p}
     if(near){const dz=curZ;const same=c.filter(x=>x.a==='多處'||zoneOf(x.a)===zoneOf(near)||(o.pick&&o.pick.has(x.n)&&dz.has(zoneOf(x.a))));if(same.length)c=same}
-    c=c.map(x=>[x,sc(x)+(near?nearN(o.dest,x.a,near):0)]).sort((a,b)=>b[1]-a[1]);
+    // 吃的：分數一樣時隨機挑，避免永遠只排到清單前面的店（小於 2 分，不會蓋過喜好、預算、距離）
+    c=c.map(x=>[x,sc(x)+(near?nearN(o.dest,x.a,near):0)+(sc===fs?Math.random()*1.5:0)]).sort((a,b)=>b[1]-a[1]);
     used.add(c[0][0]);day.add(c[0][0]);return c[0][0]};
   const uS=new Set(),uF=new Set(),days=[];
   const zoneOf=a=>{const z=ZONES[o.dest]||[],i=z.findIndex(g=>g.includes(a));return i>=0?i:'a:'+a};

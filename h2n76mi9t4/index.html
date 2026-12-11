@@ -19,12 +19,20 @@ fieldset{border:0;padding:0;margin:0 0 20px}
 label.t,legend{display:block;font-weight:600;margin-bottom:6px;padding:0}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media(max-width:520px){.row{grid-template-columns:1fr}}
-select,input[type=number],input#ban,textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+select,input[type=number],input#ban,input#want,textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
 .chk{display:flex;flex-wrap:wrap;gap:8px}
 .chk label{border:1px solid var(--line);border-radius:8px;padding:5px 14px;cursor:pointer;user-select:none;background:#fff;transition:background .15s}
 .chk label:hover{background:var(--soft)}
 .chk label:has(input:checked){background:var(--soft);border-color:var(--main);color:var(--mainD);font-weight:600}
 .chk input{position:absolute;opacity:0;pointer-events:none}
+.wsug{display:flex;flex-direction:column;gap:6px;margin-top:8px}.wsug:empty{display:none}
+.wsug button{all:unset;box-sizing:border-box;display:flex;gap:8px;align-items:baseline;width:100%;padding:9px 12px;border:1px dashed var(--line);border-radius:8px;background:#fff;cursor:pointer;font-size:15px}
+.wsug button:hover,.wsug button:focus-visible{background:var(--soft);border-color:var(--main)}
+.wsug button small{color:#7a6e6a;font-size:13px;margin-left:auto;white-space:nowrap}
+.wsug p{margin:0;font-size:14px;color:#7a6e6a}
+.wsel{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.wsel:empty{display:none}
+.wsel button{all:unset;cursor:pointer;padding:5px 10px 5px 14px;border-radius:999px;background:var(--soft);border:1px solid var(--main);color:var(--mainD);font-weight:600;font-size:15px}
+.wsel button span{margin-left:6px;font-weight:400}
 .chk label:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:2px}
 button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:13px 20px;background:var(--main);color:#fff;cursor:pointer;width:100%;transition:background .15s}
 button:hover{background:var(--mainD)}
@@ -339,6 +347,11 @@ main{position:relative;z-index:1}
 <label><input type="checkbox" value="f">在地小吃</label>
 <label><input type="checkbox" value="c">咖啡甜點</label>
 </div></fieldset>
+<fieldset><label class="t" for="want">想去的景點或餐廳（選填）</label>
+<input type="text" id="want" maxlength="20" autocomplete="off" enterkeyhint="search" placeholder="輸入關鍵字，例如：101、水族館、拉麵">
+<div id="wantSug" class="wsug" aria-live="polite"></div>
+<div id="wantSel" class="wsel"></div>
+<div class="meta">會從我的清單裡找，點一下就加入；排行程時會優先排進去。</div></fieldset>
 <fieldset><legend>特殊需求（可複選）</legend>
 <div class="chk" id="avoid">
 <label><input type="checkbox" value="walk">行程輕鬆（少走路）</label>
@@ -2253,13 +2266,14 @@ const ISLE=new Set(['澎湖縣','金門縣','連江縣']);
 function plan(o){
   needOf(o);
   if(!Array.isArray(o.trans))o.trans=[o.trans||'transit'];
+  const PK=n=>!!(o.pick&&o.pick.has(n));
   const {S,F}=D[o.dest], bud=o.bud, kid=o.who==='kid', eld=o.who==='elder';
   const less=eld||o.avoid.includes('walk');
   const warn=new Set(); let reuse=false;
   const sp=S.map(x=>({n:x[0],a:x[1],t:x[2],c:x[3],h:x[4],k:x[5],w:x[6],d:x[7],kind:'景點'}))
-    .filter(x=>x.c-bud<2&&(!kid||x.k)&&(!less||x.w<3)&&!needExcl(o,x));
+    .filter(x=>PK(x.n)||(x.c-bud<2&&(!kid||x.k)&&(!less||x.w<3)&&!needExcl(o,x)));
   const nightS=sp.filter(NIGHT);for(let i=sp.length-1;i>=0;i--)if(NIGHT(sp[i]))sp.splice(i,1);
-  const base=F.map(x=>({n:x[0],a:x[1],m:x[2],t:x[3],c:x[4],sp:x[5],v:x[6],d:x[7]})).filter(x=>x.c-bud<2);
+  const base=F.map(x=>({n:x[0],a:x[1],m:x[2],t:x[3],c:x[4],sp:x[5],v:x[6],d:x[7]})).filter(x=>x.c-bud<2||PK(x.n));
   const av=o.avoid;
   const all=base.filter(x=>!banHit(o,x)&&(!av.includes('spicy')||!x.sp)&&!(av.includes('beef')&&NOBEEF.has(x.n))&&!(av.includes('sea')&&NOSEA.has(x.n))&&!(av.includes('raw')&&NORAW.has(x.n)));
   const fd=all.filter(x=>!o.avoid.includes('veg')||x.v);
@@ -2280,13 +2294,22 @@ function plan(o){
     if(near){const dz=curZ;const same=c.filter(x=>x.a==='多處'||zoneOf(x.a)===zoneOf(near)||(o.pick&&o.pick.has(x.n)&&dz.has(zoneOf(x.a))));if(same.length)c=same}
     c=c.map(x=>[x,sc(x)+(near?nearN(o.dest,x.a,near):0)]).sort((a,b)=>b[1]-a[1]);
     used.add(c[0][0]);day.add(c[0][0]);return c[0][0]};
-  const uS=new Set(),uF=new Set(),days=[];
+  const uS=new Set(),uF=new Set(),usedF=new Set(),days=[];
   const zoneOf=a=>{const z=ZONES[o.dest]||[],i=z.findIndex(g=>g.includes(a));return i>=0?i:'a:'+a};
   const pickDay=dS=>{
     const free=sp.filter(x=>!uS.has(x));
     if(free.length<1)return null;
     if(o.pick&&o.pick.size){ // 自己挑：優先把挑的景點排完，同一區的放同一天
-      const fp=free.filter(x=>o.pick.has(x.n)),left=o.days-days.length;
+      let fp=free.filter(x=>o.pick.has(x.n));const left=o.days-days.length;
+      const DZ=DAY_ZONES[o.dest];
+      if(DZ&&fp.length){ // 有指定每天區域：挑的景點排到對應那天；後面幾天都排不到的才放今天
+        const d0=days.length,ord=DZ[d0];
+        if(ord){
+          const inT=fp.filter(x=>ord.includes(zoneOf(x.a)));
+          let later=false;const fz=new Set();for(let j=d0+1;j<o.days;j++){if(!DZ[j]){later=true;break}DZ[j].forEach(z=>fz.add(z))}
+          fp=inT.length?inT:(later?[]:fp.filter(x=>!fz.has(zoneOf(x.a))));
+        }
+      }
       if(fp.length){
         const per=Math.max(1,Math.min(ns,Math.ceil(fp.length/left)));
         const gz={};fp.forEach(x=>{(gz[zoneOf(x.a)]=gz[zoneOf(x.a)]||[]).push(x)});
@@ -2305,6 +2328,7 @@ function plan(o){
     const kidPref=kid||o.likes.includes('k');
     const big=x=>x.h>=3;
     const g={};free.forEach(x=>{(g[zoneOf(x.a)]=g[zoneOf(x.a)]||[]).push(x)});
+    const pfz=new Set(o.pick?F.filter(f=>o.pick.has(f[0])&&!uF.has(f[0])&&!usedF.has(f[0])).map(f=>zoneOf(f[1])):[]);
     const ord=(DAY_ZONES[o.dest]||[])[days.length];
     if(ord){const ok=Object.keys(g).filter(k=>ord.includes(+k));if(ok.length)Object.keys(g).forEach(k=>{if(!ok.includes(k))delete g[k]})}
     let best=null;
@@ -2313,6 +2337,7 @@ function plan(o){
       let tier=arr.length>=ns?2:arr.length>=2?1:0;
       if(g[k].length===1&&big(arr[0]))tier=1;
       if(kidPref&&arr.some(x=>x.t.includes('k')))tier=3;
+      if(pfz.has(isNaN(+k)?k:+k))tier+=10;
       const v=arr.reduce((t,x)=>t+ss(x),0);
       if(!best||tier>best.tier||(tier===best.tier&&v>best.v))best={tier,v,arr};
     }
@@ -2341,6 +2366,7 @@ function plan(o){
     const late=o.avoid.includes('late');
     const tm=s.length===1?(late?['10:30','13:30','15:30','18:45']:['09:30','12:30','15:00','18:30']):s.length===3?(late?['10:30','12:45','14:15','16:00','16:45','18:45']:['09:30','12:00','13:30','15:30','16:15','18:30']):(late?['11:00','13:00','14:30','16:45','18:45']:['10:00','12:15','14:00','16:30','18:30']);
     const L=s.length===3?[s[0],lunch,s[1],snack,s[2],dinner]:s.length===2?[s[0],lunch,s[1],snack,dinner]:[s[0],lunch,snack,dinner];
+    L.forEach(x=>{if(x.kind!=='景點')usedF.add(x.n)});
     days.push(L.map((x,i)=>({...x,time:tm[i]})));
   }
   if(reuse)warn.add('符合條件的內建項目不足，部分景點或餐廳會重複出現。');
@@ -2918,8 +2944,24 @@ function icoOf(x){
 }
 const icoSpan=x=>x.custom?'':'<span class="ico" aria-hidden="true">'+icoOf(x)+'</span>';
 
-// ---------- 交通（複選） ----------
+// ---------- 交通（複選）與想去的地方 ----------
 function transSel(){const t=checked('trans');return t.length?t:['transit']}
+let WANT=new Set();
+const wNorm=t=>String(t).normalize('NFKC').toLowerCase().replace(/臺/g,'台').replace(/[\s・·．.\-（）()「」『』、，,]/g,'');
+function wantPool(){const d=D[$('#dest').value];return d.S.map(x=>({n:x[0],a:x[1],k:'景點'})).concat(d.F.map(x=>({n:x[0],a:x[1],k:x[2]==='m'?'正餐':'點心'})))}
+function wantSel(){$('#wantSel').innerHTML=[...WANT].map(n=>'<button type="button" data-n="'+esc(n)+'" aria-label="移除 '+esc(n)+'">'+esc(n)+'<span aria-hidden="true">✕</span></button>').join('')}
+function wantSug(){
+  const q=wNorm($('#want').value),box=$('#wantSug');
+  if(!q){box.innerHTML='';return}
+  const m=wantPool().filter(x=>!WANT.has(x.n)&&wNorm(x.n).includes(q)).slice(0,8);
+  box.innerHTML=m.length?m.map(x=>'<button type="button" data-n="'+esc(x.n)+'">＋ '+esc(x.n)+'<small>'+esc(x.a)+'・'+x.k+'</small></button>').join('')
+    :'<p>'+esc($('#dest').value)+'的清單裡找不到「'+esc($('#want').value.trim())+'」，可以換個關鍵字試試，例如名字裡的一兩個字。</p>';
+}
+$('#want').addEventListener('input',wantSug);
+$('#want').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const b=$('#wantSug button');if(b&&$('#wantSug').querySelectorAll('button').length===1)b.click()}});
+$('#wantSug').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;WANT.add(b.dataset.n);$('#want').value='';wantSug();wantSel();$('#want').focus()});
+$('#wantSel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;WANT.delete(b.dataset.n);wantSel()});
+$('#dest').addEventListener('change',()=>{const pool=new Set(wantPool().map(x=>x.n));[...WANT].forEach(n=>{if(!pool.has(n))WANT.delete(n)});wantSel();wantSug()});
 
 // ---------- 我想自己挑 ----------
 let PICK=new Set();
@@ -2987,11 +3029,12 @@ function openPick(o,pre,hadCus){
   $('#psq').oninput=flt;
   cnt();P.scrollIntoView({behavior:'smooth'});
 }
-$('#pickbtn').onclick=()=>openPick(formO(),[...PICK]);
+$('#pickbtn').onclick=()=>openPick(formO(),[...new Set([...PICK,...WANT])]);
 $('#f').addEventListener('submit',e=>{
   e.preventDefault();
   const o={dest:$('#dest').value,days:+$('#days').value,who:$('#who').value,ppl:+$('#ppl').value||1,
     trans:transSel(),bud:+$('#bud').value,likes:checked('likes'),avoid:checked('avoid'),note:$('#note').value.trim(),ban:$('#ban').value.trim()};
+  if(WANT.size)o.pick=new Set(WANT);
   $('#pick').hidden=true;
   render(o,plan(o));
 });

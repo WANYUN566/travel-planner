@@ -1741,7 +1741,7 @@ F:[
 ["牧志公設市場海鮮", "那霸", "m", "r", 2, 0, 0, "市場買海鮮，二樓可代客料理"],
 ["沖繩牛排館", "那霸", "m", "r", 3, 0, 0, "沖繩的牛排很有名"],
 ["紅芋塔", "讀谷村", "s", "f", 1, 0, 1, "沖繩伴手禮，也適合當點心"],
-["Blue Seal 冰淇淋", "那霸", "s", "c", 1, 0, 1, "沖繩人愛吃的冰淇淋"],
+["Blue Seal 冰淇淋", "那霸", "s", "c", 1, 0, 1, "沖繩人愛吃的冰淇淋，地圖帶你到國際通店"],
 ["沖繩甜甜圈（沙翁）", "那霸", "s", "f", 1, 0, 1, "沖繩傳統點心"],
 ["海景咖啡廳", "恩納村", "s", "c", 2, 0, 1, "一邊看海一邊休息"],
 ["沖繩炒苦瓜定食", "那霸", "m", "r", 1, 0, 1, "沖繩家庭料理"],
@@ -2481,7 +2481,9 @@ function linkTxt(x,last,dest){
     :dest&&zoneIdx(dest,x.a)===zoneIdx(dest,last.a)?'跟「'+last.n+'」在同一區，順路過去吃。'
     :'接在「'+last.n+'」之後，位置稍遠，出發前先確認怎麼過去。';
 }
-const placeQ=(o,x)=>o.dest+' '+x.n.replace(/（[^）]*）$/,'')+(x.a&&x.a!=='多處'?' '+x.a:'');
+// 地圖搜尋用的名稱：中文名在 Google 地圖找不到時，改用當地店名搜尋
+const MAPQ={'Blue Seal 冰淇淋':'ブルーシール 国際通り店 那覇'};
+const placeQ=(o,x)=>MAPQ[x.n]||(o.dest+' '+x.n.replace(/（[^）]*）$/,'')+(x.a&&x.a!=='多處'?' '+x.a:''));
 const placeLink=(o,x)=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(placeQ(o,x));
 const mapSeg=q=>q.replace(/[\/?#&%]/g,' ').trim().replace(/\s+/g,'+');
 const mapLink=(o,a,b)=>'https://www.google.com/maps/dir/'+mapSeg(placeQ(o,a))+'/'+mapSeg(placeQ(o,b))+'/';

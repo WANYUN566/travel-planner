@@ -1796,7 +1796,8 @@ F:[
 ["Cafe Kijimuna 瀨長島店", "豐見城市", "m", "f", 1, 0, 0, "歐姆蛋塔可飯創始店，邊吃邊看海景和飛機"],
 ["國際通屋台村", "那霸", "m", "r", 2, 0, 0, "小攤聚集的美食村，沖繩料理多，晚上很熱鬧"],
 ["泊港漁市場（泊いゆまち）", "那霸", "m", "f", 2, 0, 0, "漁港市場，現切生魚片和海鮮丼"],
-["泡瀨漁港（パヤオ直売店）", "沖繩市", "m", "f", 1, 0, 0, "漁港直營，平價生魚片丼和炸物"]]},
+["泡瀨漁港（パヤオ直売店）", "沖繩市", "m", "f", 1, 0, 0, "漁港直營，平價生魚片丼和炸物"],
+["糸滿漁市場（糸満市場いとま～る）", "絲滿市", "m", "f", 2, 0, 0, "漁港旁的魚市場，生魚片、海鮮丼和熟食都有，離平和祈念公園不遠"]]},
 福岡:{S:[
 ["太宰府天滿宮", "太宰府", "h", 1, 2, 1, 1, "祈求學業的知名神社，參道上很多小吃"],
 ["福岡塔與百道海濱", "早良區", "ns", 1, 2, 1, 1, "登塔看海景，沿著海邊散步"],
@@ -2519,7 +2520,7 @@ function linkTxt(x,last,dest){
     :'接在「'+last.n+'」之後，位置稍遠，出發前先確認怎麼過去。';
 }
 // 地圖搜尋用的名稱：中文名在 Google 地圖找不到時，改用當地店名搜尋
-const MAPQ={'Blue Seal 冰淇淋':'ブルーシール 国際通り店 那覇'};
+const MAPQ={'Blue Seal 冰淇淋':'ブルーシール 国際通り店 那覇','糸滿漁市場（糸満市場いとま～る）':'糸満市場いとま～る 糸満市'};
 const placeQ=(o,x)=>MAPQ[x.n]||(o.dest+' '+x.n.replace(/（[^）]*）$/,'')+(x.a&&x.a!=='多處'?' '+x.a:''));
 const placeLink=(o,x)=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(placeQ(o,x));
 const mapSeg=q=>q.replace(/[\/?#&%]/g,' ').trim().replace(/\s+/g,'+');
@@ -2963,7 +2964,7 @@ function wantPool(){const d=D[$('#dest').value];return d.S.map(x=>({n:x[0],a:x[1
 // 同義詞：中文、日文、常見寫法當成同一個字來找
 const W_ALIAS=[['拉麵','拉面','ラーメン','らーめん','らぁめん','麺屋','豚骨'],['海葡萄','海ぶどう','海ブドウ'],['壽司','寿司','鮨','すし'],['燒肉','焼肉','烤肉'],['沖繩麵','沖縄そば','軟骨麵','三層肉麵'],
  ['烏龍麵','うどん'],['蕎麥麵','蕎麦'],['天婦羅','天ぷら','てんぷら'],['炸豬排','とんかつ','豬排'],['咖啡','珈琲','coffee','cafe','café','喫茶'],['甜甜圈','沙翁','開口笑'],
- ['刨冰','かき氷','ぜんざい','剉冰'],['水族館','aquarium'],['塔可飯','taco'],['蝦','えび','海老','shrimp'],['牛排','steak'],['漢堡','burger'],['披薩','pizza'],['咖哩','カレー','curry'],['居酒屋','izakaya']];
+ ['刨冰','かき氷','ぜんざい','剉冰'],['水族館','aquarium'],['塔可飯','taco'],['蝦','えび','海老','shrimp'],['牛排','steak'],['漢堡','burger'],['披薩','pizza'],['咖哩','カレー','curry'],['居酒屋','izakaya'],['絲滿','糸滿','糸満']];
 function wTerms(q){const t=new Set([q]);W_ALIAS.forEach(g=>{const n=g.map(wNorm);if(n.some(x=>x&&(q.includes(x)||x.includes(q)&&q.length>=2)))n.forEach(x=>t.add(x))});return [...t]}
 function wantSel(){$('#wantSel').innerHTML=[...WANT].map(n=>'<button type="button" data-n="'+esc(n)+'" aria-label="移除 '+esc(n)+'">'+esc(n)+'<span aria-hidden="true">✕</span></button>').join('')}
 function wantSug(){

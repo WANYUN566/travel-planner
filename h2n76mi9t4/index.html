@@ -30,6 +30,7 @@ select,input[type=number],input#ban,input#want,textarea{width:100%;font:inherit;
 .wsug button:hover,.wsug button:focus-visible{background:var(--soft);border-color:var(--main)}
 .wsug button small{color:#7a6e6a;font-size:13px;margin-left:auto;white-space:nowrap}
 .wsug p{margin:0;font-size:14px;color:#7a6e6a}
+.wsug p.wd{margin:-4px 0 2px 12px;font-size:13px}
 .wsel{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.wsel:empty{display:none}
 .wsel button{all:unset;cursor:pointer;padding:5px 10px 5px 14px;border-radius:999px;background:var(--soft);border:1px solid var(--main);color:var(--mainD);font-weight:600;font-size:15px}
 .wsel button span{margin-left:6px;font-weight:400}
@@ -2949,14 +2950,22 @@ const icoSpan=x=>x.custom?'':'<span class="ico" aria-hidden="true">'+icoOf(x)+'<
 function transSel(){const t=checked('trans');return t.length?t:['transit']}
 let WANT=new Set();
 const wNorm=t=>String(t).normalize('NFKC').toLowerCase().replace(/臺/g,'台').replace(/[\s・·．.\-（）()「」『』、，,]/g,'');
-function wantPool(){const d=D[$('#dest').value];return d.S.map(x=>({n:x[0],a:x[1],k:'景點'})).concat(d.F.map(x=>({n:x[0],a:x[1],k:x[2]==='m'?'正餐':'點心'})))}
+function wantPool(){const d=D[$('#dest').value];return d.S.map(x=>({n:x[0],a:x[1],d:x[7],k:'景點'})).concat(d.F.map(x=>({n:x[0],a:x[1],d:x[7],k:x[2]==='m'?'正餐':'點心'})))}
+// 同義詞：中文、日文、常見寫法當成同一個字來找
+const W_ALIAS=[['拉麵','拉面','ラーメン','らーめん','らぁめん','麺屋','豚骨'],['海葡萄','海ぶどう','海ブドウ'],['壽司','寿司','鮨','すし'],['燒肉','焼肉','烤肉'],['沖繩麵','沖縄そば','軟骨麵','三層肉麵'],
+ ['烏龍麵','うどん'],['蕎麥麵','蕎麦'],['天婦羅','天ぷら','てんぷら'],['炸豬排','とんかつ','豬排'],['咖啡','珈琲','coffee','cafe','café','喫茶'],['甜甜圈','沙翁','開口笑'],
+ ['刨冰','かき氷','ぜんざい','剉冰'],['水族館','aquarium'],['塔可飯','taco'],['蝦','えび','海老','shrimp'],['牛排','steak'],['漢堡','burger'],['披薩','pizza'],['咖哩','カレー','curry'],['居酒屋','izakaya']];
+function wTerms(q){const t=new Set([q]);W_ALIAS.forEach(g=>{const n=g.map(wNorm);if(n.some(x=>x&&(q.includes(x)||x.includes(q)&&q.length>=2)))n.forEach(x=>t.add(x))});return [...t]}
 function wantSel(){$('#wantSel').innerHTML=[...WANT].map(n=>'<button type="button" data-n="'+esc(n)+'" aria-label="移除 '+esc(n)+'">'+esc(n)+'<span aria-hidden="true">✕</span></button>').join('')}
 function wantSug(){
   const q=wNorm($('#want').value),box=$('#wantSug');
   if(!q){box.innerHTML='';return}
-  const m=wantPool().filter(x=>!WANT.has(x.n)&&wNorm(x.n).includes(q)).slice(0,8);
-  box.innerHTML=m.length?m.map(x=>'<button type="button" data-n="'+esc(x.n)+'">＋ '+esc(x.n)+'<small>'+esc(x.a)+'・'+x.k+'</small></button>').join('')
-    :'<p>'+esc($('#dest').value)+'的清單裡找不到「'+esc($('#want').value.trim())+'」，可以換個關鍵字試試，例如名字裡的一兩個字。</p>';
+  const T=wTerms(q),hit=t=>T.some(w=>t.includes(w));
+  const pool=wantPool().filter(x=>!WANT.has(x.n));
+  const byName=pool.filter(x=>hit(wNorm(x.n))),byDesc=pool.filter(x=>!byName.includes(x)&&hit(wNorm(x.d)));
+  const m=byName.concat(byDesc).slice(0,8);
+  box.innerHTML=m.length?m.map(x=>'<button type="button" data-n="'+esc(x.n)+'">＋ '+esc(x.n)+'<small>'+esc(x.a)+'・'+x.k+'</small></button>'+(byDesc.includes(x)?'<p class="wd">↳ '+esc(x.d)+'</p>':'')).join('')
+    :'<p>'+esc($('#dest').value)+'的清單裡找不到「'+esc($('#want').value.trim())+'」（店名和介紹都找過了），可以換個關鍵字試試，例如名字裡的一兩個字或菜名。</p>';
 }
 $('#want').addEventListener('input',wantSug);
 $('#want').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const b=$('#wantSug button');if(b&&$('#wantSug').querySelectorAll('button').length===1)b.click()}});

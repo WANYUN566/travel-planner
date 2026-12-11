@@ -2319,9 +2319,11 @@ function plan(o){
         const sel=top.slice(0,per);
         const rest=fp.filter(x=>!sel.includes(x)).map(x=>[x,nearN(o.dest,x.a,sel[0].a)]).sort((a,b)=>b[1]-a[1]);
         while(sel.length<per&&rest.length)sel.push(rest.shift()[0]);
-        if(sel.length<ns&&!(sel.length===1&&sel[0].h>=3)){
-          const fill=free.filter(x=>!sel.includes(x)&&!o.pick.has(x.n)&&zoneOf(x.a)===zoneOf(sel[0].a)).sort((a,b)=>ss(b)-ss(a));
-          while(sel.length<ns&&fill.length)sel.push(fill.shift());
+        // 同一區補滿當天；挑的是要玩很久的大景點（3 小時以上）時，只補 1 個附近的短行程
+        const bigOne=sel.length===1&&sel[0].h>=3,want=bigOne?2:ns;
+        if(sel.length<want){
+          const fill=free.filter(x=>!sel.includes(x)&&!o.pick.has(x.n)&&zoneOf(x.a)===zoneOf(sel[0].a)&&(!bigOne||x.h<=2)).sort((a,b)=>ss(b)+nearN(o.dest,b.a,sel[0].a)-ss(a)-nearN(o.dest,a.a,sel[0].a));
+          while(sel.length<want&&fill.length)sel.push(fill.shift());
         }
         sel.forEach(x=>{uS.add(x);dS.add(x)});
         return sel;

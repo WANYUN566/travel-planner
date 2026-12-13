@@ -2695,11 +2695,10 @@ function toText(o,r){
 }
 function drawPages(o,r){
   r=withCus(r);
-  let pg;
-  for(const K of [1,.94,.88,.82,.76,.7]){
-    pg=drawPagesK(o,r,K);pg.k=K;
-    if(pg.length===r.days.length)break;
-  }
+  // 每天接著往下排（不再一天一頁），頁面下方不會空一大塊
+  // 字稍微縮小就能少一頁的話（例如最後一頁只剩一兩個行程），就縮小
+  let pg=drawPagesK(o,r,1);pg.k=1;
+  for(const K of [.94,.88,.82,.76,.7]){const q=drawPagesK(o,r,K);if(q.length<pg.length){q.k=K;return q}}
   return pg;
 }
 function drawPagesK(o,r,K){
@@ -2753,7 +2752,8 @@ function drawPagesK(o,r,K){
   rr(M,y,W-2*M,th,18,P.pinkL);cx.font=fnt(24,1);cx.fillStyle=P.main;cx.fillText('出發前提醒',M+28,y+40);y+=58;
   tips.forEach(([t,c])=>para('・'+t,22,c,0,M+28,0,W-M-28));y+=30;
   r.days.forEach((d,i)=>{
-    if(i>0)np();
+    // 一天接著一天排；標頭和第一個行程放不下就換頁
+    if(i>0){y+=40;if(y+Math.round(240*K)>H-FOOT)np()}
     // 日期標頭
     y+=Math.round(16*K);
     cx.font=fnt(Math.round(28*K),1);const dl='DAY '+(i+1);const dw=cx.measureText(dl).width+44;
@@ -2768,7 +2768,11 @@ function drawPagesK(o,r,K){
       if(!e&&!x.custom)last=x;
       const lab=x.custom?(x.kind==='景點'?'自己加的景點':'自己加的美食'):e?(x.kind==='點心'?'點心':(x.time<'15:00'?'午餐':'晚餐')):'景點';
       const col=e?P.main:P.blue,bg=e?P.pink:P.blueL;
-      if(y+120*K>H-FOOT)np();
+      // 估這個行程整塊的高度，放不下就整塊換到下一頁（不要拆成兩頁）
+      const lh=(s,z0)=>{const z=Math.round(z0*K);cx.font=fnt(z,0);return wrap(s,W-M-50-CX).length*Math.round(z*1.55)};
+      const lk=e&&last&&!x.custom?'→ '+linkTxt(x,last,o.dest):'';
+      const est=Math.round(66*K)+Math.round(26*K)+(x.custom?lh(CUS_NOTE,22):lh(x.a+'｜'+$m(x,o.dest),22)+lh(x.d||'',26)+(nsLine(x)?lh(nsLine(x),22):0)+(lk?lh(lk,22):0)+(spotFar(o.dest,d,x)?lh('→ '+FAR_SPOT,22):0));
+      if(y+Math.max(est,Math.round(120*K))>H-FOOT)np();
       const y0=y;
       cx.font=fnt(Math.round(30*K),1);cx.fillStyle=P.blue;cx.fillText(x.time,M,y+Math.round(38*K));
       // 時間軸
@@ -2793,8 +2797,8 @@ function drawPagesK(o,r,K){
       // 虛線連到下一個
       if(j<d.length-1&&y<H-FOOT){cx.strokeStyle=P.line;cx.lineWidth=3;cx.setLineDash([3,9]);cx.lineCap='round';cx.beginPath();cx.moveTo(TX,y0+Math.round(46*K));cx.lineTo(TX,y+Math.round(14*K));cx.stroke();cx.setLineDash([])}
     });
-    // 筆記欄（用剩下的空間）
-    if(H-FOOT-y>260){y+=30;cx.font=fnt(24,1);cx.fillStyle=P.main;cx.fillText('我的筆記',M,y+24);y+=56;
+    // 筆記欄：只放在最後一天，用剩下的空間；剩下太少就放到下一頁
+    if(i===r.days.length-1){if(H-FOOT-y<=170)np();y+=30;cx.font=fnt(24,1);cx.fillStyle=P.main;cx.fillText('我的筆記',M,y+24);y+=56;
       cx.strokeStyle=P.line;cx.lineWidth=2;cx.setLineDash([2,8]);cx.lineCap='round';
       while(y<H-FOOT-30){cx.beginPath();cx.moveTo(M,y);cx.lineTo(W-M,y);cx.stroke();y+=58}cx.setLineDash([])}
   });

@@ -1798,7 +1798,8 @@ F:[
 ["泊港漁市場（泊いゆまち）", "那霸", "m", "f", 2, 0, 0, "漁港市場，現切生魚片和海鮮丼"],
 ["泡瀨漁港（パヤオ直売店）", "沖繩市", "m", "f", 1, 0, 0, "漁港直營，平價生魚片丼和炸物"],
 ["糸滿漁市場（糸満市場いとま～る）", "絲滿市", "m", "f", 2, 0, 0, "漁港旁的魚市場，生魚片、海鮮丼和熟食都有，離平和祈念公園不遠"],
-["海之驛 Ayahashi 館（海の駅あやはし館）", "宇流麻市", "s", "c", 1, 0, 0, "海中道路中間的休息站，有小吃、冰品和伴手禮"]]},
+["海之驛 Ayahashi 館（海の駅あやはし館）", "宇流麻市", "s", "c", 1, 0, 0, "海中道路中間的休息站，有小吃、冰品和伴手禮"],
+["幸福的鬆餅 瀨長島店（幸せのパンケーキ）", "豐見城市", "s", "c", 2, 0, 1, "瀨長島 Umikaji Terrace 裡的海景鬆餅店，離機場很近"]]},
 福岡:{S:[
 ["太宰府天滿宮", "太宰府", "h", 1, 2, 1, 1, "祈求學業的知名神社，參道上很多小吃"],
 ["福岡塔與百道海濱", "早良區", "ns", 1, 2, 1, 1, "登塔看海景，沿著海邊散步"],
@@ -2267,7 +2268,11 @@ const ZONES={
 澳門:[['澳門半島'],['氹仔','路氹','路環']]
 };
 // 指定每天去哪一區（依 ZONES 的區號）：沖繩第 1 天中部、第 2 天北部、第 3 天南部（離機場近），之後照一般方式排
-const DAY_ZONES={沖繩:{3:[[2,4],[3],[0,1]],4:[[2],[3],[4],[0,1]],5:[[2],[3],[4],[1],[0]]}};
+const DAY_ZONES={沖繩:{3:[[2,4],[3],[0,1]],4:[[2],[3],[4],[0,1]],5:[[2,4],[3],[1],[0],[0]]}};
+// 指定某天只排這幾個景點（照順序，第一個優先）；n＝當天最多幾個景點
+// 沖繩 5 天：第 4 天那霸市區，第 5 天早上國際通最後採買，下午到機場旁（瀨長島或 Outlet）
+const DAY_SPOTS={沖繩:{5:{3:{l:['首里城公園','波上宮與波之上海灘']},4:{l:['國際通','瀨長島 Umikaji Terrace','Ashibinaa Outlet','DMM Kariyushi 水族館'],n:2,w:'第 5 天早上排國際通最後採買，下午排在那霸機場旁（瀨長島、Ashibinaa Outlet 或 DMM 水族館，開車約 10～15 分鐘）。這天是照完整一天排的，請依回程航班時間調整，例如省略晚餐、提早還車。'}}}};
+const daySpots=(o,d)=>((DAY_SPOTS[o.dest]||{})[o.days]||{})[d];
 // 1～3 天用 3 天的排法；4、5 天最後一天都回到靠那霸機場的南部
 const dayZ=(dest,n)=>{const v=DAY_ZONES[dest];return v?(v[n]||v[3]):null};
 // 第一天、最後一天（抵達、回程）只排這幾區：市中心或離機場近的地方；遠的區域留到中間幾天
@@ -2372,6 +2377,13 @@ function plan(o){
         return sel;
       }
     }
+    const fx=daySpots(o,days.length);
+    if(fx){ // 這天有指定景點
+      const c=free.filter(x=>fx.l.includes(x.n));
+      if(c.length){const first=c.find(x=>x.n===fx.l[0]);
+        const sel=(first?[first]:[]).concat(c.filter(x=>x!==first).sort((a,b)=>ss(b)-ss(a))).slice(0,fx.n||ns);
+        sel.forEach(x=>{uS.add(x);dS.add(x)});return sel}
+    }
     const kidPref=kid||o.likes.includes('k');
     const big=x=>x.h>=3;
     const g={};free.forEach(x=>{(g[zoneOf(x.a)]=g[zoneOf(x.a)]||[]).push(x)});
@@ -2422,7 +2434,7 @@ function plan(o){
   }
   if(reuse)warn.add('符合條件的內建項目不足，部分景點或餐廳會重複出現。');
   if(REMOTE.has(o.dest)&&!o.trans.includes('car'))warn.add('這個地點的大眾運輸班次較少，景點之間常需要租車或包車，請先查好交通再出發。');
-  if(o.days>=5)warn.add('第 5 天通常是回程日，這天的行程是照完整一天排的，請依自己的回程航班時間調整，例如提早結束、預留到機場的時間。');
+  const lastFx=daySpots(o,o.days-1);if(lastFx&&lastFx.w)warn.add(lastFx.w);else if(o.days>=5)warn.add('第 5 天通常是回程日，這天的行程是照完整一天排的，請依自己的回程航班時間調整，例如提早結束、預留到機場的時間。');
   if(ISLE.has(o.dest))warn.add('離島的船班與航班會受天氣影響，行程請預留彈性。');
   if(NOCAR.has(o.dest)&&o.trans.length===1&&o.trans[0]==='car')warn.add('這個地點的市區停車與路況較不方便，實際上多數人會改搭大眾運輸。');
   if(o.pick&&o.pick.size){const u=new Set();days.forEach(d=>d.forEach(x=>u.add(x.n)));const miss=[...o.pick].filter(n=>!u.has(n));if(miss.length)warn.add('你挑的有 '+miss.length+' 個沒排進去（天數排不下，或離其他地方比較遠）：'+miss.join('、')+'。可以多加一天，或按「改成自己挑」換掉幾個。')}

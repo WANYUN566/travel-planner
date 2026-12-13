@@ -2283,11 +2283,15 @@ const ZONES={
 // 指定每天去哪一區（依 ZONES 的區號）：沖繩第 1 天中部、第 2 天北部、第 3 天南部（離機場近），之後照一般方式排
 const DAY_ZONES={沖繩:{3:[[2,4],[3],[0,1]],4:[[2],[3],[4],[0,1]],5:[[2,4],[3],[1],[0],[0]]}};
 // 指定某天的景點：g 是一組一組依序排，每組挑一個（列名稱或區域，名稱照順序優先，區域照喜好分數）
-// 沖繩 5 天：第 3 天南部（玉泉洞優先，南部景點不夠時補中部）；第 4 天首里城 → 波上宮 → 瀨長島，晚上回國際通附近吃晚餐；第 5 天早上國際通 → 機場旁 → 機場
-// fill＝指定的組排不滿時，從這幾個地區補（照順序，越前面越近）；第 5 天早上國際通最後採買，下午到機場旁
+// 沖繩 5 天：第 3 天一路往西開：知念岬 → 玉泉洞 → 奧武島（天婦羅）→ 糸滿漁市場 → 瀨長島（夕陽、飛機）；
+//   第 4 天波上宮 → 首里城 → 晚上國際通（燒肉或屋台村）；第 5 天早上國際通 → 機場旁 → 機場
+// seq／at／tm＝這天自訂的排列順序（s0＝第 1 個景點，ln 午餐、sn 點心、dn 晚餐）、午餐和點心找哪個景點附近、時間
+// fill＝某一組的景點排不到時（例如被預算、小孩條件排除），從這幾個地區補（照順序，越前面越近）；第 5 天早上國際通最後採買，下午到機場旁
 const DAY_SPOTS={沖繩:{5:{
- 2:{g:[['玉泉洞與王國村','南城市','絲滿市'],['南城市','絲滿市'],['南城市','絲滿市']],fill:['浦添市','北中城村','北谷','沖繩市','宇流麻市','嘉手納町','讀谷村','恩納村','金武町']},
- 3:{g:[['首里城公園'],['波上宮與波之上海灘'],['瀨長島 Umikaji Terrace','DMM Kariyushi 水族館','Ashibinaa Outlet']],rs:['首里城公園','波上宮與波之上海灘','瀨長島 Umikaji Terrace'],dn:['國際通屋台村','燒肉 琉球之牛 國際通店']},
+ 2:{g:[['知念岬公園'],['玉泉洞與王國村'],['奧武島'],['瀨長島 Umikaji Terrace']],fill:['南城市','絲滿市','浦添市','北中城村','北谷','沖繩市','宇流麻市','嘉手納町','讀谷村','恩納村','金武町'],rs:['瀨長島 Umikaji Terrace'],
+  sn:['中本鮮魚天婦羅店（中本鮮魚てんぷら店）'],ln:['糸滿漁市場（糸満市場いとま～る）'],dn:['Cafe Kijimuna 瀨長島店'],
+  note:'這天一路往西開：知念岬 → 玉泉洞 → 奧武島 → 糸滿 → 瀨長島，每段車程約 10～35 分鐘，最後在瀨長島看夕陽和飛機起降。',seq:['s0','s1','s2','sn','ln','s3','dn'],at:{ln:2,sn:2},tm:['09:30','10:30','13:00','13:15','14:15','16:30','18:30'],tmL:['10:30','11:30','14:00','14:15','15:15','17:00','19:00']},
+ 3:{g:[['波上宮與波之上海灘'],['首里城公園']],rs:['波上宮與波之上海灘','首里城公園'],dn:['國際通屋台村','燒肉 琉球之牛 國際通店']},
  4:{g:[['國際通'],['豐見城市'],['那霸機場瞭望台']],f:['魚屋直營食堂 魚まる 小祿店','守禮沖繩麵（Shurei）'],ln:['魚屋直營食堂 魚まる 小祿店','守禮沖繩麵（Shurei）'],sn:['ポーたま（Potama）那霸機場店','辻利・Otabe 那霸機場店'],dn:['牛排屋88 那霸機場店','空港食堂'],w:'第 5 天早上排國際通最後採買，中午在機場附近吃，下午到機場旁（Outlet、iiAS、DMM 水族館或豐崎海灘），最後在機場吃點心、看飛機、吃晚餐。這天是照完整一天排的，請依回程航班時間調整，例如提早到機場、改在機場吃午餐。'}}}};
 // 機場航廈裡的景點和店，只排在最後一天（回程日）
 const LAST_AREAS=new Set(['那霸機場']);
@@ -2416,10 +2420,8 @@ function plan(o){
       const sel=[];
       for(const gr of fx.g){ // 指定的每一組都排（這幾個景點時間都不長，帶小孩、長輩也排得下）
         const c=free.filter(x=>!sel.includes(x)&&(gr.includes(x.n)||gr.includes(x.a))).map(x=>[x,PK(x.n)?-1:gr.includes(x.n)?gr.indexOf(x.n):50,ss(x)]).sort((a,b)=>a[1]-b[1]||b[2]-a[2]);
-        if(c.length)sel.push(c[0][0])}
-      if(fx.fill&&sel.length<fx.g.length){
-        const c=free.filter(x=>!sel.includes(x)&&fx.fill.includes(x.a)).sort((a,b)=>fx.fill.indexOf(a.a)-fx.fill.indexOf(b.a)||ss(b)-ss(a));
-        while(sel.length<fx.g.length&&c.length)sel.push(c.shift())}
+        if(c.length){sel.push(c[0][0]);continue}
+        if(fx.fill){const f=free.filter(x=>!sel.includes(x)&&!fx.g.some(g=>g.includes(x.n))&&fx.fill.includes(x.a)).sort((a,b)=>fx.fill.indexOf(a.a)-fx.fill.indexOf(b.a)||ss(b)-ss(a));if(f.length)sel.push(f[0])}}
       if(sel.length){
         sel.forEach(x=>{uS.add(x);dS.add(x)});return sel}
     }
@@ -2464,17 +2466,25 @@ function plan(o){
     const pref=(p,k)=>{const f=daySpots(o,d);if(f&&f[k]){const q=p.filter(x=>f[k].includes(x.n)&&!uF.has(x));if(q.length)return q}return p};
     const dnT=(daySpots(o,d)||{}).dn||[];
     // 晚餐指定的店會吃到的類型（例如燒肉或屋台村），午餐不用再追
-    const dnCat=new Set(F.filter(f=>dnT.includes(f[0])).flatMap(f=>catOf({n:f[0],m:'m',d:f[7]})));
+    // 晚餐指定的店（不論排到哪一間）一定吃得到的類型：只算每一間都有的類型，而且店要符合預算和飲食限制
+    const sureCat=dn=>{const c=fd.filter(x=>x.m==='m'&&dn.includes(x.n)).map(catOf);return c.length?new Set(c[0].filter(k=>c.every(a=>a.includes(k)))):new Set()};
+    const dnCat=sureCat(dnT);
+    // 後面幾天晚餐指定的店一定吃得到的類型，今天也不用追
+    const laterCat=new Set();for(let j=d+1;j<o.days;j++){const f=daySpots(o,j);if(f&&f.dn)sureCat(f.dn).forEach(k=>laterCat.add(k))}
+    const skipL=new Set([...dnCat,...laterCat]);
     const noDn=p=>{const q=p.filter(x=>!dnT.includes(x.n)&&!catOf(x).some(k=>dnCat.has(k)));return q.length?q:p}; // 晚餐指定的店和同類的店，午餐先不排
-    const lunch=mark(ate(pick(pref(once(noDn(day(food('m')))),'ln'),x=>fsM(x,dnCat),s[0].a,uF,dF,fs)));
-    const snack=mark(pick(pref(day(food('s')),'sn'),fs,(s[1]||s[0]).a,uF,dF));
+    const fxd=daySpots(o,d),LY=fxd&&fxd.seq&&s.length===fxd.g.length?fxd:null;
+    const lunch=mark(ate(pick(pref(once(noDn(day(food('m')))),'ln'),x=>fsM(x,skipL),(LY?s[LY.at.ln]:s[0]).a,uF,dF,fs)));
+    const snack=mark(pick(pref(day(food('s')),'sn'),fs,(LY?s[LY.at.sn]:(s[1]||s[0])).a,uF,dF));
     const nm=nightS.find(x=>!uS.has(x)&&zoneOf(x.a)===zoneOf(s[s.length-1].a));
     if(nm)uS.add(nm);
     const eve=p=>{p=keep(p);const q=p.filter(x=>!LUNCH.has(x.n));return q.length?q:p};
-    const dinner=nm?{...nm,kind:'用餐',m:'m'}:mark(ate(pick(pref(once(eve(food('m'))),'dn'),fsM,s[s.length-1].a,uF,dF,fs)));
+    const dinner=nm?{...nm,kind:'用餐',m:'m'}:mark(ate(pick(pref(once(eve(food('m'))),'dn'),x=>fsM(x,laterCat)-catOf(x).filter(k=>catOf(lunch).includes(k)).length*15,s[s.length-1].a,uF,dF,fs)));
     const late=o.avoid.includes('late');
-    const tm=s.length===1?(late?['10:30','13:30','15:30','18:45']:['09:30','12:30','15:00','18:30']):s.length===3?(late?['10:30','12:45','14:15','16:00','16:45','18:45']:['09:30','12:00','13:30','15:30','16:15','18:30']):(late?['11:00','13:00','14:30','16:45','18:45']:['10:00','12:15','14:00','16:30','18:30']);
-    const L=s.length===3?[s[0],lunch,s[1],snack,s[2],dinner]:s.length===2?[s[0],lunch,s[1],snack,dinner]:[s[0],lunch,snack,dinner];
+    let tm=s.length===1?(late?['10:30','13:30','15:30','18:45']:['09:30','12:30','15:00','18:30']):s.length===3?(late?['10:30','12:45','14:15','16:00','16:45','18:45']:['09:30','12:00','13:30','15:30','16:15','18:30']):(late?['11:00','13:00','14:30','16:45','18:45']:['10:00','12:15','14:00','16:30','18:30']);
+    let L=s.length===3?[s[0],lunch,s[1],snack,s[2],dinner]:s.length===2?[s[0],lunch,s[1],snack,dinner]:[s[0],lunch,snack,dinner];
+    if(LY){L=LY.seq.map(k=>k==='ln'?lunch:k==='sn'?snack:k==='dn'?dinner:s[+k.slice(1)]);tm=late?LY.tmL:LY.tm}
+    else if(s.length>3){L=[s[0],lunch,s[1],snack,s[2],dinner];s.slice(3).forEach(x=>uS.delete(x))}
     L.forEach(x=>{if(x.kind!=='景點')usedF.add(x.n)});
     days.push(L.map((x,i)=>({...x,time:tm[i]})));
   }
@@ -2849,6 +2859,11 @@ function swapDay(o,r,di){
   const ns=slots.length;
   let pool=S.map(x=>({n:x[0],a:x[1],t:x[2],c:x[3],h:x[4],k:x[5],w:x[6],d:x[7],kind:'景點'}))
     .filter(x=>x.c-bud<2&&(!kid||x.k)&&(!less||x.w<3)&&!other.has(x.n)&&!NIGHT(x)&&!needExcl(o,x));
+  // 換的時候也照排行程時的區域規則：指定區域的那天、國外頭尾兩天、機場航廈只排最後一天
+  {const DZs=(dayZ(o.dest,o.days)||[])[di],fxs=daySpots(o,di),last=di===o.days-1;
+   const EZ=!DZs&&o.days>=2&&(di===0||last)&&EDGE_ZONES[o.dest],AZ=!DZs&&!EZ&&AIRPORT_ZONES[o.dest];
+   const ok=x=>(last||!LAST_AREAS.has(x.a))&&(DZs?(DZs.includes(zoneOf(x.a))||(fxs&&fxs.g.some(g=>g.includes(x.n)||g.includes(x.a)))):EZ?EZ.includes(zoneOf(x.a)):AZ?!AZ.includes(zoneOf(x.a)):true);
+   const q=pool.filter(ok);if(q.length>=ns)pool=q}
   slots.forEach(i=>{if(!pool.some(x=>x.n===old[i].n))pool.push(old[i])});
   if(ns===1)pool=pool.filter(x=>x.h>=3);
   if(ns>0&&pool.length>=ns){
@@ -2923,7 +2938,9 @@ function cusForm(i){
    +'<p class="meta" style="margin:10px 0 0">⚠️ '+CUS_NOTE+'<br>重新整理或離開頁面後，自己加的行程也會消失，記得下載。</p><p class="cerr warn meta" role="alert" style="margin:4px 0 0"></p>'
    +'<div class="mb"><div class="bt" style="margin-top:10px"><button type="submit">加入</button><button type="button" class="c cno">取消</button></div></div></form>';
 }
-function dayZoneNote(o,d){const sp=d.filter(x=>x.kind==='景點'&&x.a&&x.a!=='多處');const z=new Map();sp.forEach(x=>{const k=zoneIdx(o.dest,x.a);if(!z.has(k))z.set(k,x.a)});
+function dayZoneNote(o,d,i){const fx=i===undefined?null:daySpots(o,i); // 指定好路線的那天，改顯示路線說明
+  if(fx&&fx.g&&d.filter(x=>x.kind==='景點').every(x=>fx.g.some(g=>g.includes(x.n)||g.includes(x.a))))return fx.note?'<p class="meta dzn">📍 '+esc(fx.note)+'</p>':'';
+  const sp=d.filter(x=>x.kind==='景點'&&x.a&&x.a!=='多處');const z=new Map();sp.forEach(x=>{const k=zoneIdx(o.dest,x.a);if(!z.has(k))z.set(k,x.a)});
   return z.size>=2?'<p class="warn meta dzn">⚠️ 這天跨了 '+z.size+' 個區域（'+esc([...z.values()].join('、'))+'），移動時間會比較長，出發前先查好交通。</p>':''}
 function render(o,r,keep){
   const out=$('#out');
@@ -2941,7 +2958,7 @@ function render(o,r,keep){
   withCus(r).days.forEach((d,i)=>{
     const sn=d.filter(x=>x.kind==='景點').map(x=>x.n),fo=d.filter(x=>x.kind!=='景點').map(dispN);
     let last=null;
-    h+='<div class="day" id="day'+i+'" style="scroll-margin-top:16px"><div class="dh"><h3>第 '+(i+1)+' 天</h3><div class="dbtn"><button class="swp" type="button" data-d="'+i+'">更換這一天</button><button class="swp rgo" type="button" data-r="'+i+'">🚃 這天怎麼去</button><button class="swp cadd" type="button" data-a="'+i+'" aria-expanded="false" aria-controls="cf'+i+'">＋ 新增</button></div></div>'+cusForm(i)+'<p class="meta">今天逛：'+esc(sn.join('、'))+'<br>今天吃：'+esc(fo.join('、'))+'</p>'+dayZoneNote(o,d);
+    h+='<div class="day" id="day'+i+'" style="scroll-margin-top:16px"><div class="dh"><h3>第 '+(i+1)+' 天</h3><div class="dbtn"><button class="swp" type="button" data-d="'+i+'">更換這一天</button><button class="swp rgo" type="button" data-r="'+i+'">🚃 這天怎麼去</button><button class="swp cadd" type="button" data-a="'+i+'" aria-expanded="false" aria-controls="cf'+i+'">＋ 新增</button></div></div>'+cusForm(i)+'<p class="meta">今天逛：'+esc(sn.join('、'))+'<br>今天吃：'+esc(fo.join('、'))+'</p>'+dayZoneNote(o,d,i);
     d.forEach(x=>{
       if(x.custom){const ci=r.cus[i].indexOf(x);h+='<div class="it cus"><div class="tm">'+x.time+'</div><div><div><span class="tag cu">'+(x.kind==='景點'?'景點':'美食')+'</span><a class="nm" href="'+esc(placeLink(o,x))+'" target="_blank" rel="noopener" aria-label="在 Google 地圖查看 '+esc(x.n)+'（另開分頁）">'+esc(x.n)+'<span class="ext" aria-hidden="true"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2h6v6M10 2 3 9" fill="none" stroke="#874B55" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></div><div class="meta">自己加的</div><div class="link">'+esc(CUS_NOTE)+'</div><button class="swp cdel" type="button" data-d="x" data-cd="'+i+'" data-ci="'+ci+'" style="margin-top:6px">刪除</button></div></div>';return}
       const e=x.kind!=='景點';

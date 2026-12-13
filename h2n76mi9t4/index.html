@@ -1779,7 +1779,8 @@ F:[
 ["Benny's Cafe（ベニーズカフェ）", "今歸仁", "s", "c", 1, 0, 0, "古宇利島上的咖啡廳，巴西莓碗、點心，在蝦蝦飯一樓"],
 ["Café Curcuma", "南城市", "m", "r", 2, 1, 0, "知念高台海景泰式咖哩"],
 ["Pizza喫茶 ミモザの木", "南城市", "m", "r", 2, 0, 1, "山景手作窯烤披薩"],
-["海人食堂（都屋漁港）", "讀谷村", "m", "f", 2, 0, 0, "漁港直送海葡萄生魚片蓋飯"],
+["海人食堂（都屋漁港）", "讀谷村", "m", "f", 2, 0, 0, "漁港直送海葡萄生魚片蓋飯和墨魚湯，只營業到下午 3 點、週二公休"],
+["しらさ食堂（Shirasa 食堂）", "今歸仁", "m", "r", 2, 0, 0, "古宇利島上看海的食堂，海膽蓋飯、生魚片定食有名"],
 ["花織そば", "讀谷村", "m", "f", 1, 0, 0, "在地人排隊沖繩軟骨麵"],
 ["番所亭", "讀谷村", "m", "f", 1, 0, 0, "紅芋手工製麵的紫色沖繩麵"],
 ["Banta Cafe（星野集團）", "讀谷村", "s", "c", 2, 0, 0, "懸崖海景咖啡廳與輕食"],
@@ -2300,14 +2301,17 @@ DAY_SPOTS.沖繩[4]={2:DAY_SPOTS.沖繩[5][2],3:{...DAY_SPOTS.沖繩[5][4],f:['�
 // 機場航廈裡的景點和店，只排在最後一天（回程日）
 const LAST_AREAS=new Set(['那霸機場']);
 // 一定要吃到的類型（整趟各排到一次）；max＝這類整趟最多排幾次
-const MUST_EAT={沖繩:{need:{迴轉壽司:/迴轉壽司|回転寿司/,燒肉或屋台村:/燒肉|焼肉|屋台村/,海葡萄:/海葡萄|海ぶどう/,阿古豬:/阿古豬|アグー/,蝦蝦飯:/蝦蝦飯/,生魚片:/生魚片|刺身|海鮮丼/,沖繩麵:/沖繩麵|そば|排骨麵/,沙翁:/沙翁|サーターアンダギー|開口笑/},
+const MUST_EAT={沖繩:{need:{迴轉壽司:/迴轉壽司|回転寿司/,燒肉或屋台村:/燒肉|焼肉|屋台村/,海葡萄:/海葡萄|海ぶどう/,阿古豬:/阿古豬|アグー/,生魚片:/生魚片|刺身|海鮮丼/,沖繩麵:/沖繩麵|そば|排骨麵/,沙翁:/沙翁|サーターアンダギー|開口笑/},
   // sNeed＝這幾類排在點心（其他類排在正餐）
   sNeed:['沙翁'],
-  // 整趟最多排幾次（生魚片不算店名有「壽司」的店，壽司是另一類；也不算海葡萄料理，和排成點心的店）
-  max:{沖繩麵:[/沖繩麵|そば|排骨麵/,1],生魚片:[/生魚片|刺身|海鮮丼/,2,/壽司|寿司/,{d:/海葡萄|海ぶどう/,meal:1}],沙翁:[/沙翁|サーターアンダギー|開口笑/,1]},
+  // 整趟最多排幾次（生魚片不算店名有「壽司」的店，壽司是另一類；Shirasa 食堂主打海膽蓋飯，也不算；也不算海葡萄料理，和排成點心的店）
+  max:{沖繩麵:[/沖繩麵|そば|排骨麵/,1],生魚片:[/生魚片|刺身|海鮮丼/,2,/壽司|寿司|しらさ/,{d:/海葡萄|海ぶどう/,meal:1}],沙翁:[/沙翁|サーターアンダギー|開口笑/,1]},
   // 同一天不要排兩間同類的店（除了上面的類型，再加這些）
   tag:{牛排:/牛排|Steak/}}};
 const daySpots=(o,d)=>((DAY_SPOTS[o.dest]||{})[o.days]||{})[d];
+// 只指定吃的（不指定景點）的那天：沖繩第 1 天午餐吃海人食堂（只開到下午 3 點），第 2 天（北部）午餐吃古宇利島 Shirasa 食堂
+const DAY_FOOD={沖繩:{1:{0:{ln:['海人食堂（都屋漁港）']}},2:{0:{ln:['海人食堂（都屋漁港）']},1:{ln:['しらさ食堂（Shirasa 食堂）']}},3:{0:{ln:['海人食堂（都屋漁港）']},1:{ln:['しらさ食堂（Shirasa 食堂）']}},4:{0:{ln:['海人食堂（都屋漁港）']},1:{ln:['しらさ食堂（Shirasa 食堂）']}},5:{0:{ln:['海人食堂（都屋漁港）']},1:{ln:['しらさ食堂（Shirasa 食堂）']}}}};
+const dayFood=(o,d)=>daySpots(o,d)||((DAY_FOOD[o.dest]||{})[o.days]||{})[d];
 // ln／sn／dn＝那天午餐／點心／晚餐優先排的店；f＝留給那一天的店、rs＝留給那一天的景點，其他天不排（例如機場旁的店留給回程日）
 const resSpot=(o,d)=>{const m=(DAY_SPOTS[o.dest]||{})[o.days]||{},r=new Set();for(const k in m)if(+k!==d&&m[k].rs)m[k].rs.forEach(n=>r.add(n));return r};
 const resFood=(o,d)=>{const m=(DAY_SPOTS[o.dest]||{})[o.days]||{},r=new Set();for(const k in m)if(+k!==d&&m[k].f)m[k].f.forEach(n=>r.add(n));return r};
@@ -2340,7 +2344,7 @@ NOBEEF.add('八張牛肉麵');
 ['阿霞飯店','阿江炒鱔魚','城邊真味鱔魚意麵','開元紅燒土魠魚羹','東香台菜海味料理','予島 YuDao'].forEach(n=>NOSEA.add(n));
 ['杋扎徠原住民小吃','紅瓦屋老地方文化美食餐廳','望海巴耐'].forEach(n=>NOSEA.add(n));
 // 只做白天的店（午餐、早餐、早午餐、市場收得早），不會排成晚餐
-const LUNCH=new Set(['西嶼大池排骨麵','Cafe Yabusachi（カフェ やぶさち）','邱家小卷米粉','富盛號碗粿','開元紅燒土魠魚羹','築地場外市場海鮮丼','金門廣東粥','阿開肉圓','古宇利島蝦蝦飯（Shrimp Wagon）','KOURI SHRIMP（古宇利蝦蝦飯）']);
+const LUNCH=new Set(['海人食堂（都屋漁港）','しらさ食堂（Shirasa 食堂）','西嶼大池排骨麵','Cafe Yabusachi（カフェ やぶさち）','邱家小卷米粉','富盛號碗粿','開元紅燒土魠魚羹','築地場外市場海鮮丼','金門廣東粥','阿開肉圓','古宇利島蝦蝦飯（Shrimp Wagon）','KOURI SHRIMP（古宇利蝦蝦飯）']);
 ['周氏蝦捲','陳家蚵捲','土城海產店','海鮮料理濱之家（浜の家）','古宇利島蝦蝦飯（Shrimp Wagon）','中本鮮魚天婦羅店（中本鮮魚てんぷら店）'].forEach(n=>NOSEA.add(n));
 const NOCAR=new Set(['東京','香港','澳門','曼谷']);
 const REMOTE=new Set(['沖繩','濟州','新竹縣','苗栗縣','南投縣','雲林縣','嘉義縣','屏東縣','宜蘭縣','花蓮縣','台東縣','澎湖縣','金門縣','連江縣']);
@@ -2377,7 +2381,7 @@ function plan(o){
   const fsM=(x,skip)=>fs(x)+catOf(x).filter(k=>!got.has(k)&&!(skip&&skip.has(k))).reduce((t,k)=>t+catW[k],0);
   const cnt={},limOf=(x,snk)=>ME&&ME.max?Object.keys(ME.max).filter(k=>{const [re,,no,ex]=ME.max[k],t=x.n+(x.d||'');return re.test(t)&&!(no&&no.test(x.n))&&!(ex&&ex.d&&ex.d.test(t))&&!(snk&&ex&&ex.meal)}):[];
   // 後面幾天午餐指定只排一間店的，先把那間的次數留起來，免得前面先用完
-  let curD=0;const pinFd=j=>{const f=daySpots(o,j);return f&&f.ln&&f.ln.length===1?fd.find(y=>y.n===f.ln[0]):null};
+  let curD=0;const pinFd=j=>{const f=dayFood(o,j);return f&&f.ln&&f.ln.length===1?fd.find(y=>y.n===f.ln[0]):null};
   const held=k=>{let n=0;for(let j=curD+1;j<o.days;j++){const x=pinFd(j);if(x&&limOf(x).includes(k))n++}return n};
   const once=(p,snk)=>{if(!ME)return p;const q=p.filter(x=>!limOf(x,snk).some(k=>(cnt[k]||0)+(x===pinFd(curD)?0:held(k))>=ME.max[k][1]));return q.length?q:p};
   const tagsOf=x=>ME?[...catOf(x),...limOf(x),...Object.keys(ME.tag||{}).filter(k=>ME.tag[k].test(x.n+(x.d||'')))]:[];
@@ -2479,7 +2483,7 @@ function plan(o){
     const mark=x=>({...x,kind:x.m==='m'?'用餐':'點心'});
     const RF=resFood(o,d),keep=p=>{const q=p.filter(x=>!RF.has(x.n)&&(d===o.days-1||!LAST_AREAS.has(x.a)));return q.length?q:p};
     const day=p=>{const q=keep(p).filter(x=>!NIGHT(x));return q.length?q:keep(p)};
-    const pref=(p,k)=>{const f=daySpots(o,d);if(f&&f[k]){const q=p.filter(x=>f[k].includes(x.n)&&!uF.has(x));if(q.length)return q}return p};
+    const pref=(p,k)=>{const f=dayFood(o,d);if(f&&f[k]){const q=p.filter(x=>f[k].includes(x.n)&&!uF.has(x));if(q.length)return q}return p};
     const dnT=(daySpots(o,d)||{}).dn||[];
     // 晚餐指定的店會吃到的類型（例如燒肉或屋台村），午餐不用再追
     // 晚餐指定的店（不論排到哪一間）一定吃得到的類型：只算每一間都有的類型，而且店要符合預算和飲食限制

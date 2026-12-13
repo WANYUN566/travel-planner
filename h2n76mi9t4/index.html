@@ -2359,7 +2359,7 @@ function plan(o){
   const catOf=x=>ME&&x.m==='m'?Object.keys(ME.need).filter(k=>ME.need[k].test(x.n+(x.d||''))):[];
   // 越少店能吃到的類型加越多分，避免唯一一間被別的店搶走位置
   const catW={};if(ME)for(const k in ME.need){const n=fd.filter(x=>x.m==='m'&&ME.need[k].test(x.n+(x.d||''))).length;catW[k]=n?6+60/n:0}
-  const fsM=x=>fs(x)+catOf(x).filter(k=>!got.has(k)).reduce((t,k)=>t+catW[k],0);
+  const fsM=(x,skip)=>fs(x)+catOf(x).filter(k=>!got.has(k)&&!(skip&&skip.has(k))).reduce((t,k)=>t+catW[k],0);
   const once=p=>{if(!ME)return p;const q=p.filter(x=>!catOf(x).some(k=>ME.once.includes(k)&&got.has(k)));return q.length?q:p};
   const ate=x=>{catOf(x).forEach(k=>got.add(k));return x};
   // 某一區有「只有 1～2 間店」的必吃類型，回傳要加的分數（每類 +2）
@@ -2462,8 +2462,11 @@ function plan(o){
     const RF=resFood(o,d),keep=p=>{const q=p.filter(x=>!RF.has(x.n)&&(d===o.days-1||!LAST_AREAS.has(x.a)));return q.length?q:p};
     const day=p=>{const q=keep(p).filter(x=>!NIGHT(x));return q.length?q:keep(p)};
     const pref=(p,k)=>{const f=daySpots(o,d);if(f&&f[k]){const q=p.filter(x=>f[k].includes(x.n)&&!uF.has(x));if(q.length)return q}return p};
-    const dnT=(daySpots(o,d)||{}).dn||[],noDn=p=>{const q=p.filter(x=>!dnT.includes(x.n));return q.length?q:p}; // 晚餐指定的店，午餐先不排
-    const lunch=mark(ate(pick(pref(once(noDn(day(food('m')))),'ln'),fsM,s[0].a,uF,dF,fs)));
+    const dnT=(daySpots(o,d)||{}).dn||[];
+    // 晚餐指定的店會吃到的類型（例如燒肉或屋台村），午餐不用再追
+    const dnCat=new Set(F.filter(f=>dnT.includes(f[0])).flatMap(f=>catOf({n:f[0],m:'m',d:f[7]})));
+    const noDn=p=>{const q=p.filter(x=>!dnT.includes(x.n)&&!catOf(x).some(k=>dnCat.has(k)));return q.length?q:p}; // 晚餐指定的店和同類的店，午餐先不排
+    const lunch=mark(ate(pick(pref(once(noDn(day(food('m')))),'ln'),x=>fsM(x,dnCat),s[0].a,uF,dF,fs)));
     const snack=mark(pick(pref(day(food('s')),'sn'),fs,(s[1]||s[0]).a,uF,dF));
     const nm=nightS.find(x=>!uS.has(x)&&zoneOf(x.a)===zoneOf(s[s.length-1].a));
     if(nm)uS.add(nm);

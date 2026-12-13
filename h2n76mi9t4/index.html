@@ -2703,8 +2703,10 @@ function drawPages(o,r){
     for(const K of [.95,.9,MINK]){if(pg.info[i].pages===1)break;Ks[i]=K;pg=drawPagesK(o,r,Ks,Gs)}
     if(pg.info[i].pages>1&&Ks[i]<1){Ks[i]=1;pg=drawPagesK(o,r,Ks,Gs)}
   }
-  for(let i=0;i<n-1;i++){const f=pg.info[i];if(f.pages===1&&f.items>1)Gs[i]=Math.min(90,Math.floor((f.left-10)/(f.items-1)))}
-  if(Gs.some(g=>g>0))pg=drawPagesK(o,r,Ks,Gs);
+  // 行程比較少（4 個以內，或下方空很多）的那天：下方放「我的筆記」；其他天拉開間距，還空的地方補旅遊插畫
+  for(let i=0;i<n-1;i++){const f=pg.info[i];if(f.pages!==1)continue;
+    if((f.items<=4||f.left>600)&&f.left>260)Gs[i]=-1;else if(f.items>1)Gs[i]=Math.min(90,Math.floor((f.left-10)/(f.items-1)))}
+  if(Gs.some(g=>g))pg=drawPagesK(o,r,Ks,Gs);
   return pg;
 }
 function drawPagesK(o,r,Ks,Gs){let K=Ks[0];const info=[];
@@ -2730,6 +2732,29 @@ function drawPagesK(o,r,Ks,Gs){let K=Ks[0];const info=[];
   const np=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;cx=c.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,W,H);
     cx.fillStyle=P.pink;cx.fillRect(0,0,W,14);y=M;pages.push(c)};
   const fnt=(z,b)=>(b?'700 ':'400 ')+z+'px '+F;
+  // 旅遊插畫（行李箱、相機、地圖標記、飛機、雲和山），畫在頁面空白處 y0 起、高 h 的範圍
+  const illus=(y0,h)=>{const s=Math.min(1.4,h/320),cxm=W/2;cx.save();cx.translate(cxm,y0+h/2);cx.scale(s,s);cx.globalAlpha=.9;
+    const c1='#F3D6D3',c2=TW?'#E4EEE6':'#E6EBF3',c3='#C99AA0',c4=TW?'#8FAE96':'#9FB0C8';
+    // 地面和山
+    cx.fillStyle=c2;cx.beginPath();cx.moveTo(-330,110);cx.lineTo(-200,-10);cx.lineTo(-120,60);cx.lineTo(-30,-40);cx.lineTo(110,110);cx.fill();
+    cx.fillStyle=c1;cx.beginPath();cx.ellipse(0,118,360,22,0,0,7);cx.fill();
+    // 太陽、雲
+    cx.fillStyle='#FBE3C8';cx.beginPath();cx.arc(-230,-90,34,0,7);cx.fill();
+    const cloud=(x,yy,k)=>{cx.fillStyle='#fff';cx.strokeStyle=c2;cx.lineWidth=3;cx.beginPath();cx.arc(x,yy,18*k,Math.PI,0);cx.arc(x+26*k,yy-10*k,24*k,Math.PI,0);cx.arc(x+54*k,yy,18*k,Math.PI,0);cx.closePath();cx.fill();cx.stroke()};
+    cloud(-120,-100,1);cloud(190,-120,.8);
+    // 虛線航線＋飛機
+    cx.strokeStyle=c3;cx.lineWidth=3;cx.setLineDash([3,10]);cx.lineCap='round';cx.beginPath();cx.moveTo(-300,-20);cx.bezierCurveTo(-150,-160,120,-150,250,-60);cx.stroke();cx.setLineDash([]);
+    cx.save();cx.translate(262,-52);cx.rotate(.6);cx.fillStyle=c3;cx.beginPath();cx.roundRect(-22,-5,44,10,5);cx.fill();cx.beginPath();cx.moveTo(-3,-4);cx.lineTo(-12,-22);cx.lineTo(-5,-22);cx.lineTo(9,-4);cx.moveTo(-3,4);cx.lineTo(-12,22);cx.lineTo(-5,22);cx.lineTo(9,4);cx.fill();cx.restore();
+    // 行李箱
+    cx.fillStyle=c3;cx.beginPath();cx.roundRect(110,-6,90,112,14);cx.fill();cx.strokeStyle=c3;cx.lineWidth=7;cx.beginPath();cx.roundRect(135,-30,40,30,8);cx.stroke();
+    cx.fillStyle='#fff';cx.globalAlpha=.55;[130,155,180].forEach(x=>cx.fillRect(x-3,6,6,88));cx.globalAlpha=.9;
+    cx.fillStyle='#9C7A80';[124,186].forEach(x=>{cx.beginPath();cx.arc(x,110,7,0,7);cx.fill()});
+    // 相機
+    cx.fillStyle=c4;cx.beginPath();cx.roundRect(220,36,92,64,12);cx.fill();cx.beginPath();cx.roundRect(236,26,30,14,4);cx.fill();
+    cx.fillStyle='#fff';cx.beginPath();cx.arc(266,68,21,0,7);cx.fill();cx.fillStyle=c4;cx.beginPath();cx.arc(266,68,12,0,7);cx.fill();
+    // 地圖標記
+    cx.fillStyle=P.main;cx.globalAlpha=.75;cx.beginPath();cx.arc(-60,-2,22,Math.PI,0);cx.lineTo(-60,46);cx.closePath();cx.fill();cx.fillStyle='#fff';cx.beginPath();cx.arc(-60,-4,8,0,7);cx.fill();
+    cx.restore()};
   const wrap=(t,w)=>{const out=[];let l='';for(const ch of t){if(l&&cx.measureText(l+ch).width>w){out.push(l);l=ch}else l+=ch}if(l)out.push(l);return out};
   const para=(t,z0,col,b,x,gap,right)=>{
     const z=Math.round(z0*K);cx.font=fnt(z,b);
@@ -2798,13 +2823,15 @@ function drawPagesK(o,r,Ks,Gs){let K=Ks[0];const info=[];
         if(e&&last)para('→ '+linkTxt(x,last,o.dest),22,P.warn,0,CX,0,W-M-50);
         if(spotFar(o.dest,d,x))para('→ '+FAR_SPOT,22,P.warn,0,CX,0,W-M-50);
       }
-      y+=Math.round(26*K)+(j<d.length-1?Gs[i]:0);
+      y+=Math.round(26*K)+(j<d.length-1&&Gs[i]>0?Gs[i]:0);
       // 虛線連到下一個
       if(j<d.length-1&&y<H-FOOT){cx.strokeStyle=P.line;cx.lineWidth=3;cx.setLineDash([3,9]);cx.lineCap='round';cx.beginPath();cx.moveTo(TX,y0+Math.round(46*K));cx.lineTo(TX,y+Math.round(14*K));cx.stroke();cx.setLineDash([])}
     });
     info[i]={pages:pages.length-p0+1,items:d.length,left:H-FOOT-y};
-    // 筆記欄：只放在最後一天，用剩下的空間；剩下太少就放到下一頁
-    if(i===r.days.length-1){if(H-FOOT-y<=170)np();y+=30;cx.font=fnt(24,1);cx.fillStyle=P.main;cx.fillText('我的筆記',M,y+24);y+=56;
+    // 頁面下方空白太多（例如某天排成 2 頁的第 2 頁）：補一張旅遊插畫
+    if(i<r.days.length-1&&Gs[i]!==-1&&H-FOOT-y>230)illus(y+20,H-FOOT-y-40);
+    // 筆記欄：放在最後一天，和行程比較少的那天，用剩下的空間；最後一天剩下太少就放到下一頁
+    if(i===r.days.length-1||Gs[i]===-1){if(H-FOOT-y<=170)np();y+=30;cx.font=fnt(24,1);cx.fillStyle=P.main;cx.fillText('我的筆記',M,y+24);y+=56;
       cx.strokeStyle=P.line;cx.lineWidth=2;cx.setLineDash([2,8]);cx.lineCap='round';
       while(y<H-FOOT-30){cx.beginPath();cx.moveTo(M,y);cx.lineTo(W-M,y);cx.stroke();y+=58}cx.setLineDash([])}
   });

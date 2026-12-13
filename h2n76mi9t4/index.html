@@ -2231,6 +2231,9 @@ const BD=['','經濟','適中','寬鬆'];
 const NOBEEF=new Set(['林東芳牛肉麵','阿村牛肉湯','松屋或吉野家定食','牛肉麵店（高雄）']);
 const NOSEA=new Set(['度小月擔仔麵','邱家小卷米粉','築地場外市場海鮮丼','迴轉壽司（連鎖店）','旗津海產店','旗津老街小吃','黑門市場海鮮小吃']);
 const NORAW=new Set(['築地場外市場海鮮丼','迴轉壽司（連鎖店）','黑門市場海鮮小吃']);
+// 勾選「不吃牛／海鮮／生食」：除了上面的名單，也用店名和介紹的關鍵字判斷（跟自己填的飲食限制一樣）
+const AV_KEY=()=>({beef:BAN_DICT['牛'],sea:[...BAN_DICT['海鮮'],'海葡萄','海ぶどう','漁港','漁市','Shrimp','SHRIMP','海老','てんぷら','水雲'],raw:['生魚片','刺身','壽司','寿司','鮨','海鮮丼','生蠔','生牛肉']});
+const avHit=(k,x)=>{const t=x.n+' '+(x.d||'');return AV_KEY()[k].some(w=>t.includes(w))};
 ['萬里一帶海鮮','廟口鰻魚羹','正濱漁港周邊海產店','廟口天婦羅','石門活魚料理','通霄海鮮餐廳','高美一帶海產店','鹿港蚵仔煎','日月潭總統魚','口湖海鮮料理','砂鍋魚頭','布袋海產店','東石蚵仔料理','墾丁海鮮餐廳','蘇澳海鮮','七星潭一帶海鮮店','成功海鮮料理','澎湖海鮮餐廳','澎湖鮮魚湯','金門蚵仔煎','蚵嗲','馬祖魚麵','馬祖淡菜海鮮'].forEach(n=>NOSEA.add(n));
 ['金門牛肉乾'].forEach(n=>NOBEEF.add(n));
 ['牧志公設市場海鮮','明太子料理','二條市場海鮮丼','札幌螃蟹料理','札嘎其海鮮','海雲台烤鰻魚','釜山魚糕','鮑魚粥','濟州海鮮湯'].forEach(n=>NOSEA.add(n));
@@ -2286,6 +2289,8 @@ const DAY_SPOTS={沖繩:{5:{
  4:{g:[['國際通'],['豐見城市'],['那霸機場瞭望台']],f:['魚屋直營食堂 魚まる 小祿店','守禮沖繩麵（Shurei）'],ln:['魚屋直營食堂 魚まる 小祿店','守禮沖繩麵（Shurei）'],sn:['ポーたま（Potama）那霸機場店','辻利・Otabe 那霸機場店'],dn:['牛排屋88 那霸機場店','空港食堂'],w:'第 5 天早上排國際通最後採買，中午在機場附近吃，下午到機場旁（Outlet、iiAS、DMM 水族館或豐崎海灘），最後在機場吃點心、看飛機、吃晚餐。這天是照完整一天排的，請依回程航班時間調整，例如提早到機場、改在機場吃午餐。'}}}};
 // 機場航廈裡的景點和店，只排在最後一天（回程日）
 const LAST_AREAS=new Set(['那霸機場']);
+// 一定要吃到的類型（整趟各排到一次）；once＝這類最多排一次
+const MUST_EAT={沖繩:{need:{迴轉壽司:/迴轉壽司|回転寿司/,燒肉或屋台村:/燒肉|焼肉|屋台村/,海葡萄:/海葡萄|海ぶどう/,阿古豬:/阿古豬|アグー/,生魚片:/生魚片|刺身|海鮮丼/,沖繩麵:/沖繩麵|そば|排骨麵/},once:['沖繩麵']}};
 const daySpots=(o,d)=>((DAY_SPOTS[o.dest]||{})[o.days]||{})[d];
 // ln／sn／dn＝那天午餐／點心／晚餐優先排的店；f＝留給那一天的店、rs＝留給那一天的景點，其他天不排（例如機場旁的店留給回程日）
 const resSpot=(o,d)=>{const m=(DAY_SPOTS[o.dest]||{})[o.days]||{},r=new Set();for(const k in m)if(+k!==d&&m[k].rs)m[k].rs.forEach(n=>r.add(n));return r};
@@ -2336,7 +2341,7 @@ function plan(o){
   const nightS=sp.filter(NIGHT);for(let i=sp.length-1;i>=0;i--)if(NIGHT(sp[i]))sp.splice(i,1);
   const base=F.map(x=>({n:x[0],a:x[1],m:x[2],t:x[3],c:x[4],sp:x[5],v:x[6],d:x[7]})).filter(x=>x.c-bud<2||PK(x.n));
   const av=o.avoid;
-  const all=base.filter(x=>!banHit(o,x)&&(!av.includes('spicy')||!x.sp)&&!(av.includes('beef')&&NOBEEF.has(x.n))&&!(av.includes('sea')&&NOSEA.has(x.n))&&!(av.includes('raw')&&NORAW.has(x.n)));
+  const all=base.filter(x=>!banHit(o,x)&&(!av.includes('spicy')||!x.sp)&&!(av.includes('beef')&&(NOBEEF.has(x.n)||avHit('beef',x)))&&!(av.includes('sea')&&(NOSEA.has(x.n)||avHit('sea',x)))&&!(av.includes('raw')&&(NORAW.has(x.n)||avHit('raw',x))));
   const fd=all.filter(x=>!o.avoid.includes('veg')||x.v);
   if(!sp.length) return {err:'依目前條件找不到合適的景點，請放寬預算或特殊需求再試一次。'};
   const food=m=>{let p=fd.filter(x=>x.m===m);
@@ -2348,13 +2353,23 @@ function plan(o){
   const ss=x=>[...x.t].filter(c=>o.likes.includes(c)).length*3+(kid&&x.t.includes('k')?2:0)-Math.max(0,x.c-bud)*2+PB(x);
   const fs=x=>(o.likes.includes(x.t)?3:0)+(o.avoid.includes('veg')&&x.v?5:0)-Math.max(0,x.c-bud)*2+PB(x);
   let curZ=new Set();
-  const pick=(p,sc,near,used,day)=>{
+  const ME=MUST_EAT[o.dest],got=new Set();
+  const catOf=x=>ME&&x.m==='m'?Object.keys(ME.need).filter(k=>ME.need[k].test(x.n+(x.d||''))):[];
+  // 越少店能吃到的類型加越多分，避免唯一一間被別的店搶走位置
+  const catW={};if(ME)for(const k in ME.need){const n=fd.filter(x=>x.m==='m'&&ME.need[k].test(x.n+(x.d||''))).length;catW[k]=n?6+60/n:0}
+  const fsM=x=>fs(x)+catOf(x).filter(k=>!got.has(k)).reduce((t,k)=>t+catW[k],0);
+  const once=p=>{if(!ME)return p;const q=p.filter(x=>!catOf(x).some(k=>ME.once.includes(k)&&got.has(k)));return q.length?q:p};
+  const ate=x=>{catOf(x).forEach(k=>got.add(k));return x};
+  // 某一區有「只有 1～2 間店」的必吃類型，回傳要加的分數（每類 +2）
+  const mz=z=>{if(!ME)return 0;let t=0;for(const k in ME.need){if(got.has(k))continue;const c=fd.filter(x=>x.m==='m'&&ME.need[k].test(x.n+(x.d||''))&&!uF.has(x));if(c.length&&c.length<=2&&c.some(x=>zoneOf(x.a)===z))t+=2}return t};
+  // scFar：附近（同一區）沒有可以選的時候改用這個分數，避免為了必吃類型跑去很遠的地方
+  const pick=(p,sc,near,used,day,scFar)=>{
     const ug=new Set([...used].map(u=>grp(u.n)));
     let c=p.filter(x=>!used.has(x)&&!ug.has(grp(x.n)));
     if(!c.length){reuse=true;c=p.filter(x=>!day.has(x));if(!c.length)c=p}
-    if(near){const dz=curZ;const same=c.filter(x=>x.a==='多處'||zoneOf(x.a)===zoneOf(near)||(o.pick&&o.pick.has(x.n)&&dz.has(zoneOf(x.a))));if(same.length)c=same}
+    if(near){const dz=curZ;const same=c.filter(x=>x.a==='多處'||zoneOf(x.a)===zoneOf(near)||(o.pick&&o.pick.has(x.n)&&dz.has(zoneOf(x.a))));if(same.length)c=same;else if(scFar)sc=scFar}
     // 吃的：分數一樣時隨機挑，避免永遠只排到清單前面的店（小於 2 分，不會蓋過喜好、預算、距離）
-    c=c.map(x=>[x,sc(x)+(near?nearN(o.dest,x.a,near):0)+(sc===fs?Math.random()*1.5:0)]).sort((a,b)=>b[1]-a[1]);
+    c=c.map(x=>[x,sc(x)+(near?nearN(o.dest,x.a,near):0)+(sc!==ss?Math.random()*1.5:0)]).sort((a,b)=>b[1]-a[1]);
     used.add(c[0][0]);day.add(c[0][0]);return c[0][0]};
   const uS=new Set(),uF=new Set(),usedF=new Set(),days=[];
   const zoneOf=a=>{const z=ZONES[o.dest]||[],i=z.findIndex(g=>g.includes(a));return i>=0?i:'a:'+a};
@@ -2420,6 +2435,7 @@ function plan(o){
       if(g[k].length===1&&big(arr[0]))tier=1;
       if(kidPref&&arr.some(x=>x.t.includes('k')))tier=3;
       if(pfz.has(isNaN(+k)?k:+k))tier+=10;
+      tier+=mz(isNaN(+k)?k:+k); // 只有這區吃得到的必吃類型（例如迴轉壽司、海葡萄），這區優先
       const v=arr.reduce((t,x)=>t+ss(x),0);
       if(!best||tier>best.tier||(tier===best.tier&&v>best.v))best={tier,v,arr};
     }
@@ -2441,12 +2457,12 @@ function plan(o){
     const RF=resFood(o,d),keep=p=>{const q=p.filter(x=>!RF.has(x.n)&&(d===o.days-1||!LAST_AREAS.has(x.a)));return q.length?q:p};
     const day=p=>{const q=keep(p).filter(x=>!NIGHT(x));return q.length?q:keep(p)};
     const pref=(p,k)=>{const f=daySpots(o,d);if(f&&f[k]){const q=p.filter(x=>f[k].includes(x.n)&&!uF.has(x));if(q.length)return q}return p};
-    const lunch=mark(pick(pref(day(food('m')),'ln'),fs,s[0].a,uF,dF));
+    const lunch=mark(ate(pick(pref(once(day(food('m'))),'ln'),fsM,s[0].a,uF,dF,fs)));
     const snack=mark(pick(pref(day(food('s')),'sn'),fs,(s[1]||s[0]).a,uF,dF));
     const nm=nightS.find(x=>!uS.has(x)&&zoneOf(x.a)===zoneOf(s[s.length-1].a));
     if(nm)uS.add(nm);
     const eve=p=>{p=keep(p);const q=p.filter(x=>!LUNCH.has(x.n));return q.length?q:p};
-    const dinner=nm?{...nm,kind:'用餐',m:'m'}:mark(pick(pref(eve(food('m')),'dn'),fs,s[s.length-1].a,uF,dF));
+    const dinner=nm?{...nm,kind:'用餐',m:'m'}:mark(ate(pick(pref(once(eve(food('m'))),'dn'),fsM,s[s.length-1].a,uF,dF,fs)));
     const late=o.avoid.includes('late');
     const tm=s.length===1?(late?['10:30','13:30','15:30','18:45']:['09:30','12:30','15:00','18:30']):s.length===3?(late?['10:30','12:45','14:15','16:00','16:45','18:45']:['09:30','12:00','13:30','15:30','16:15','18:30']):(late?['11:00','13:00','14:30','16:45','18:45']:['10:00','12:15','14:00','16:30','18:30']);
     const L=s.length===3?[s[0],lunch,s[1],snack,s[2],dinner]:s.length===2?[s[0],lunch,s[1],snack,dinner]:[s[0],lunch,snack,dinner];
@@ -2851,7 +2867,7 @@ function swapDay(o,r,di){
     if(x.kind==='景點')return;
     let ref=x.a;for(let k=i-1;k>=0;k--){if(nd[k].kind==='景點'){ref=nd[k].a;break}}
     let c=F.map(y=>({n:y[0],a:y[1],m:y[2],t:y[3],c:y[4],sp:y[5],v:y[6],d:y[7]}))
-      .filter(y=>y.m===x.m&&y.c-bud<2&&(!av.includes('spicy')||!y.sp)&&!(av.includes('beef')&&NOBEEF.has(y.n))&&!(av.includes('sea')&&NOSEA.has(y.n))&&!(av.includes('raw')&&NORAW.has(y.n))&&(!av.includes('veg')||y.v)&&!(x.time<'18:00'&&NIGHT(y))&&!(x.time>='15:00'&&LUNCH.has(y.n))&&!other.has(y.n)&&!oldN.has(y.n)&&!used.has(y.n)&&!banHit(o,y)&&![...other,...used,...oldN].some(n=>grp(n)===grp(y.n)));
+      .filter(y=>y.m===x.m&&y.c-bud<2&&(!av.includes('spicy')||!y.sp)&&!(av.includes('beef')&&(NOBEEF.has(y.n)||avHit('beef',y)))&&!(av.includes('sea')&&(NOSEA.has(y.n)||avHit('sea',y)))&&!(av.includes('raw')&&(NORAW.has(y.n)||avHit('raw',y)))&&(!av.includes('veg')||y.v)&&!(x.time<'18:00'&&NIGHT(y))&&!(x.time>='15:00'&&LUNCH.has(y.n))&&!other.has(y.n)&&!oldN.has(y.n)&&!used.has(y.n)&&!banHit(o,y)&&![...other,...used,...oldN].some(n=>grp(n)===grp(y.n)));
     if(c.length){
       c=c.map(y=>[y,fs(y)+nearN(o.dest,y.a,ref)]).sort((p,q)=>q[1]-p[1]);
       const pick=c[0][0];used.add(pick.n);
@@ -3069,7 +3085,7 @@ function pickPool(o){
   needOf(o);
   const {S,F}=D[o.dest],bud=o.bud,kid=o.who==='kid',less=o.who==='elder'||o.avoid.includes('walk'),av=o.avoid;
   const sp=S.map(x=>({n:x[0],a:x[1],t:x[2],c:x[3],h:x[4],k:x[5],w:x[6],d:x[7],kind:'景點'})).filter(x=>x.c-bud<2&&(!kid||x.k)&&(!less||x.w<3)&&!needExcl(o,x));
-  let fo=F.map(x=>({n:x[0],a:x[1],m:x[2],t:x[3],c:x[4],sp:x[5],v:x[6],d:x[7]})).filter(x=>x.c-bud<2&&!banHit(o,x)&&(!av.includes('spicy')||!x.sp)&&!(av.includes('beef')&&NOBEEF.has(x.n))&&!(av.includes('sea')&&NOSEA.has(x.n))&&!(av.includes('raw')&&NORAW.has(x.n)));
+  let fo=F.map(x=>({n:x[0],a:x[1],m:x[2],t:x[3],c:x[4],sp:x[5],v:x[6],d:x[7]})).filter(x=>x.c-bud<2&&!banHit(o,x)&&(!av.includes('spicy')||!x.sp)&&!(av.includes('beef')&&(NOBEEF.has(x.n)||avHit('beef',x)))&&!(av.includes('sea')&&(NOSEA.has(x.n)||avHit('sea',x)))&&!(av.includes('raw')&&(NORAW.has(x.n)||avHit('raw',x))));
   if(av.includes('veg')){const v=fo.filter(x=>x.v);if(v.length>=4)fo=v}
   fo.forEach(x=>x.kind=x.m==='m'?'用餐':'點心');
   return {sp,fo};

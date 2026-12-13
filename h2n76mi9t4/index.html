@@ -2704,8 +2704,9 @@ function drawPages(o,r){
     if(pg.info[i].pages>1&&Ks[i]<1){Ks[i]=1;pg=drawPagesK(o,r,Ks,Gs)}
   }
   // 行程比較少（4 個以內，或下方空很多）的那天：下方放「我的筆記」；其他天拉開間距，還空的地方補旅遊插畫
-  for(let i=0;i<n-1;i++){const f=pg.info[i];if(f.pages!==1)continue;
-    if((f.items<=4||f.left>600)&&f.left>260)Gs[i]=-1;else if(f.items>1)Gs[i]=Math.min(90,Math.floor((f.left-10)/(f.items-1)))}
+  // 最後一天：下方空間夠（500 以上）才放筆記，不夠就不硬放、改成拉開間距
+  for(let i=0;i<n;i++){const f=pg.info[i];if(f.pages!==1)continue;
+    if(i===n-1?f.left>500:(f.items<=4||f.left>600)&&f.left>260)Gs[i]=-1;else if(f.items>1)Gs[i]=Math.min(90,Math.floor((f.left-10)/(f.items-1)))}
   if(Gs.some(g=>g))pg=drawPagesK(o,r,Ks,Gs);
   return pg;
 }
@@ -2829,9 +2830,9 @@ function drawPagesK(o,r,Ks,Gs){let K=Ks[0];const info=[];
     });
     info[i]={pages:pages.length-p0+1,items:d.length,left:H-FOOT-y};
     // 頁面下方空白太多（例如某天排成 2 頁的第 2 頁）：補一張旅遊插畫
-    if(i<r.days.length-1&&Gs[i]!==-1&&H-FOOT-y>230)illus(y+20,H-FOOT-y-40);
-    // 筆記欄：放在最後一天，和行程比較少的那天，用剩下的空間；最後一天剩下太少就放到下一頁
-    if(i===r.days.length-1||Gs[i]===-1){if(H-FOOT-y<=170)np();y+=30;cx.font=fnt(24,1);cx.fillStyle=P.main;cx.fillText('我的筆記',M,y+24);y+=56;
+    if(Gs[i]!==-1&&H-FOOT-y>230)illus(y+20,H-FOOT-y-40);
+    // 筆記欄：行程比較少的那天（最後一天要剩 500 以上）才放，用剩下的空間
+    if(Gs[i]===-1){y+=30;cx.font=fnt(24,1);cx.fillStyle=P.main;cx.fillText('我的筆記',M,y+24);y+=56;
       cx.strokeStyle=P.line;cx.lineWidth=2;cx.setLineDash([2,8]);cx.lineCap='round';
       while(y<H-FOOT-30){cx.beginPath();cx.moveTo(M,y);cx.lineTo(W-M,y);cx.stroke();y+=58}cx.setLineDash([])}
   });

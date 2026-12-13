@@ -2747,10 +2747,11 @@ function drawPagesK(o,r,K){
   y+=100;
   if(o.note){para('我的提醒：'+o.note,26,P.ink,0,M,6)}
   // 出發前提醒
-  const tips=[...warns(o,r),'這是依需求挑的建議行程，沒有計算實際交通與營業時間，出發前請再確認。','不包含航班與住宿，金額僅供參考。'];
-  cx.font=fnt(22,0);let th=58;tips.forEach(t=>th+=wrap('・'+t,W-2*M-60).length*34);
+  // 和網頁上的說明一樣：一般說明用黑字、注意事項用紅字
+  const tips=[['這是依你的需求挑好的「建議／示範行程」。景點和吃的是從內建的範例清單，照你的喜好、預算和特殊需求挑出來的。',P.ink],['時間只是參考安排，沒有計算實際交通時間或營業時間，出發前請自己確認。',P.ink],['目前不包含航班與住宿，這兩項請另外安排。',P.ink],['每人金額僅供參考，出發前請自行確認。',P.ink],...warns(o,r).map(t=>['注意：'+t,P.warn])];
+  const tz=Math.round(22*K);cx.font=fnt(tz,0);let th=58+16;tips.forEach(([t])=>th+=wrap('・'+t,W-2*M-56).length*Math.round(tz*1.55));
   rr(M,y,W-2*M,th,18,P.pinkL);cx.font=fnt(24,1);cx.fillStyle=P.main;cx.fillText('出發前提醒',M+28,y+40);y+=58;
-  tips.forEach(t=>para('・'+t,22,P.sub,0,M+28,0,W-M-28));y+=30;
+  tips.forEach(([t,c])=>para('・'+t,22,c,0,M+28,0,W-M-28));y+=30;
   r.days.forEach((d,i)=>{
     if(i>0)np();
     // 日期標頭

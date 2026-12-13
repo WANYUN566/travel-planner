@@ -2292,14 +2292,14 @@ const DAY_SPOTS={沖繩:{5:{
  2:{g:[['知念岬公園'],['玉泉洞與王國村'],['奧武島'],['瀨長島 Umikaji Terrace']],fill:['南城市','絲滿市','浦添市','北中城村','北谷','沖繩市','宇流麻市','嘉手納町','讀谷村','恩納村','金武町'],rs:['瀨長島 Umikaji Terrace'],
   ln:['中本鮮魚天婦羅店（中本鮮魚てんぷら店）'],sn:['糸滿漁市場（糸満市場いとま～る）'],swapLS:1,dn:['Cafe Kijimuna 瀨長島店'],
   note:'這天一路往西開：知念岬 → 玉泉洞 → 奧武島 → 糸滿 → 瀨長島，每段車程約 10～35 分鐘，最後在瀨長島看夕陽和飛機起降。',seq:['s0','s1','s2','ln','sn','s3','dn'],at:{ln:2,sn:2},tm:['09:30','10:30','12:45','13:00','14:00','16:30','18:30'],tmL:['10:30','11:30','13:30','13:45','14:45','17:00','19:00']},
- 3:{g:[['波上宮與波之上海灘'],['首里城公園']],rs:['波上宮與波之上海灘','首里城公園'],dn:['國際通屋台村','燒肉 琉球之牛 國際通店']},
- 4:{g:[['國際通'],['豐見城市'],['那霸機場瞭望台']],f:['魚屋直營食堂 魚まる 小祿店','守禮沖繩麵（Shurei）'],ln:['魚屋直營食堂 魚まる 小祿店','守禮沖繩麵（Shurei）'],sn:['ポーたま（Potama）那霸機場店','辻利・Otabe 那霸機場店'],dn:['牛排屋88 那霸機場店','空港食堂'],w:'第 5 天早上排國際通最後採買，中午在機場附近吃，下午到機場旁（Outlet、iiAS、DMM 水族館或豐崎海灘），最後在機場吃點心、看飛機、吃晚餐。這天是照完整一天排的，請依回程航班時間調整，例如提早到機場、改在機場吃午餐。'}}}};
+ 3:{g:[['波上宮與波之上海灘'],['首里城公園']],rs:['波上宮與波之上海灘','首里城公園'],f:['泊港漁市場（泊いゆまち）'],ln:['泊港漁市場（泊いゆまち）'],dn:['國際通屋台村','燒肉 琉球之牛 國際通店']},
+ 4:{g:[['國際通'],['豐見城市'],['那霸機場瞭望台']],f:['魚屋直營食堂 魚まる 小祿店','守禮沖繩麵（Shurei）'],ln:['魚屋直營食堂 魚まる 小祿店'],sn:['ポーたま（Potama）那霸機場店','辻利・Otabe 那霸機場店'],dn:['牛排屋88 那霸機場店','空港食堂'],w:'第 5 天早上排國際通最後採買，中午在機場附近吃，下午到機場旁（Outlet、iiAS、DMM 水族館或豐崎海灘），最後在機場吃點心、看飛機、吃晚餐。這天是照完整一天排的，請依回程航班時間調整，例如提早到機場、改在機場吃午餐。'}}}};
 // 機場航廈裡的景點和店，只排在最後一天（回程日）
 const LAST_AREAS=new Set(['那霸機場']);
 // 一定要吃到的類型（整趟各排到一次）；max＝這類整趟最多排幾次
 const MUST_EAT={沖繩:{need:{迴轉壽司:/迴轉壽司|回転寿司/,燒肉或屋台村:/燒肉|焼肉|屋台村/,海葡萄:/海葡萄|海ぶどう/,阿古豬:/阿古豬|アグー/,蝦蝦飯:/蝦蝦飯/,生魚片:/生魚片|刺身|海鮮丼/,沖繩麵:/沖繩麵|そば|排骨麵/},
-  // 整趟最多排幾次（生魚片不算店名有「壽司」的店，壽司是另一類）
-  max:{沖繩麵:[/沖繩麵|そば|排骨麵/,1],生魚片:[/生魚片|刺身|海鮮丼/,2,/壽司|寿司/],沙翁:[/沙翁|サーターアンダギー|開口笑/,1]},
+  // 整趟最多排幾次（生魚片不算店名有「壽司」的店，壽司是另一類；也不算海葡萄料理，和排成點心的店）
+  max:{沖繩麵:[/沖繩麵|そば|排骨麵/,1],生魚片:[/生魚片|刺身|海鮮丼/,2,/壽司|寿司/,{d:/海葡萄|海ぶどう/,meal:1}],沙翁:[/沙翁|サーターアンダギー|開口笑/,1]},
   // 同一天不要排兩間同類的店（除了上面的類型，再加這些）
   tag:{牛排:/牛排|Steak/}}};
 const daySpots=(o,d)=>((DAY_SPOTS[o.dest]||{})[o.days]||{})[d];
@@ -2369,10 +2369,13 @@ function plan(o){
   // 越少店能吃到的類型加越多分，避免唯一一間被別的店搶走位置
   const catW={};if(ME)for(const k in ME.need){const n=fd.filter(x=>x.m==='m'&&ME.need[k].test(x.n+(x.d||''))).length;catW[k]=n?6+60/n:0}
   const fsM=(x,skip)=>fs(x)+catOf(x).filter(k=>!got.has(k)&&!(skip&&skip.has(k))).reduce((t,k)=>t+catW[k],0);
-  const cnt={},limOf=x=>ME&&ME.max?Object.keys(ME.max).filter(k=>{const [re,,no]=ME.max[k],t=x.n+(x.d||'');return re.test(t)&&!(no&&no.test(x.n))}):[];
-  const once=p=>{if(!ME)return p;const q=p.filter(x=>!limOf(x).some(k=>(cnt[k]||0)>=ME.max[k][1]));return q.length?q:p};
+  const cnt={},limOf=(x,snk)=>ME&&ME.max?Object.keys(ME.max).filter(k=>{const [re,,no,ex]=ME.max[k],t=x.n+(x.d||'');return re.test(t)&&!(no&&no.test(x.n))&&!(ex&&ex.d&&ex.d.test(t))&&!(snk&&ex&&ex.meal)}):[];
+  // 後面幾天午餐指定只排一間店的，先把那間的次數留起來，免得前面先用完
+  let curD=0;const pinFd=j=>{const f=daySpots(o,j);return f&&f.ln&&f.ln.length===1?fd.find(y=>y.n===f.ln[0]):null};
+  const held=k=>{let n=0;for(let j=curD+1;j<o.days;j++){const x=pinFd(j);if(x&&limOf(x).includes(k))n++}return n};
+  const once=(p,snk)=>{if(!ME)return p;const q=p.filter(x=>!limOf(x,snk).some(k=>(cnt[k]||0)+(x===pinFd(curD)?0:held(k))>=ME.max[k][1]));return q.length?q:p};
   const tagsOf=x=>ME?[...catOf(x),...limOf(x),...Object.keys(ME.tag||{}).filter(k=>ME.tag[k].test(x.n+(x.d||'')))]:[];
-  const ate=x=>{catOf(x).forEach(k=>got.add(k));limOf(x).forEach(k=>cnt[k]=(cnt[k]||0)+1);return x};
+  const ate=(x,snk)=>{catOf(x).forEach(k=>got.add(k));limOf(x,snk).forEach(k=>cnt[k]=(cnt[k]||0)+1);return x};
   // 某一區有「只有 1～2 間店」的必吃類型，回傳要加的分數（每類 +2）
   const mz=z=>{if(!ME)return 0;let t=0;for(const k in ME.need){if(got.has(k))continue;const c=fd.filter(x=>x.m==='m'&&ME.need[k].test(x.n+(x.d||''))&&!uF.has(x));if(c.length&&c.length<=2&&c.some(x=>zoneOf(x.a)===z))t+=2}return t};
   // scFar：附近（同一區）沒有可以選的時候改用這個分數，避免為了必吃類型跑去很遠的地方
@@ -2462,7 +2465,7 @@ function plan(o){
     return sel;
   };
   const ns=(kid||less)?2:3;
-  for(let d=0;d<o.days;d++){
+  for(let d=0;d<o.days;d++){curD=d;
     const dS=new Set(),dF=new Set();
     let s=pickDay(dS);
     if(!s){s=[];s.push(pick(sp,ss,null,uS,dS));for(let i=1;i<ns;i++)s.push(pick(sp,ss,s[0].a,uS,dS))}
@@ -2483,7 +2486,7 @@ function plan(o){
     const fxd=daySpots(o,d),LY=fxd&&fxd.seq&&s.length===fxd.g.length?fxd:null;
     const SW=LY&&LY.swapLS&&once(day(food('s'))).some(x=>LY.ln.includes(x.n)&&!uF.has(x)),lnM=SW?'s':'m',snM=SW?'m':'s';
     const lunch={...mark(ate(pick(pref(once(noDn(day(food(lnM)))),'ln'),x=>fsM(x,skipL),(LY?s[LY.at.ln]:s[0]).a,uF,dF,fs))),kind:'用餐'};
-    const snack={...mark(ate(pick(pref(once(day(food(snM))),'sn'),SW?x=>fsM(x,skipL):fs,(LY?s[LY.at.sn]:(s[1]||s[0])).a,uF,dF,SW?fs:undefined))),kind:'點心'};
+    const snack={...mark(ate(pick(pref(once(day(food(snM)),1),'sn'),SW?x=>fsM(x,skipL):fs,(LY?s[LY.at.sn]:(s[1]||s[0])).a,uF,dF,SW?fs:undefined),1)),kind:'點心'};
     const nm=nightS.find(x=>!uS.has(x)&&zoneOf(x.a)===zoneOf(s[s.length-1].a));
     if(nm)uS.add(nm);
     const eve=p=>{p=keep(p);const q=p.filter(x=>!LUNCH.has(x.n));return q.length?q:p};

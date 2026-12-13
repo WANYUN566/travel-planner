@@ -2283,9 +2283,11 @@ const ZONES={
 // 指定每天去哪一區（依 ZONES 的區號）：沖繩第 1 天中部、第 2 天北部、第 3 天南部（離機場近），之後照一般方式排
 const DAY_ZONES={沖繩:{3:[[2,4],[3],[0,1]],4:[[2],[3],[4],[0,1]],5:[[2,4],[3],[1],[0],[0]]}};
 // 指定某天的景點：g 是一組一組依序排，每組挑一個（列名稱或區域，名稱照順序優先，區域照喜好分數）
-// 沖繩 5 天：第 4 天玉泉洞 → 瀨長島 → 首里城，晚上回到國際通附近吃晚餐；第 5 天早上國際通 → 機場旁 → 機場；第 5 天早上國際通最後採買，下午到機場旁
+// 沖繩 5 天：第 3 天南部（玉泉洞優先，南部景點不夠時補中部）；第 4 天首里城 → 波上宮 → 瀨長島，晚上回國際通附近吃晚餐；第 5 天早上國際通 → 機場旁 → 機場
+// fill＝指定的組排不滿時，從這幾個地區補（照順序，越前面越近）；第 5 天早上國際通最後採買，下午到機場旁
 const DAY_SPOTS={沖繩:{5:{
- 3:{g:[['玉泉洞與王國村','南城市'],['瀨長島 Umikaji Terrace','DMM Kariyushi 水族館','Ashibinaa Outlet'],['首里城公園','波上宮與波之上海灘']],rs:['玉泉洞與王國村','瀨長島 Umikaji Terrace','首里城公園'],dn:['國際通屋台村','燒肉 琉球之牛 國際通店']},
+ 2:{g:[['玉泉洞與王國村','南城市','絲滿市'],['南城市','絲滿市'],['南城市','絲滿市']],fill:['浦添市','北中城村','北谷','沖繩市','宇流麻市','嘉手納町','讀谷村','恩納村','金武町']},
+ 3:{g:[['首里城公園'],['波上宮與波之上海灘'],['瀨長島 Umikaji Terrace','DMM Kariyushi 水族館','Ashibinaa Outlet']],rs:['首里城公園','波上宮與波之上海灘','瀨長島 Umikaji Terrace'],dn:['國際通屋台村','燒肉 琉球之牛 國際通店']},
  4:{g:[['國際通'],['豐見城市'],['那霸機場瞭望台']],f:['魚屋直營食堂 魚まる 小祿店','守禮沖繩麵（Shurei）'],ln:['魚屋直營食堂 魚まる 小祿店','守禮沖繩麵（Shurei）'],sn:['ポーたま（Potama）那霸機場店','辻利・Otabe 那霸機場店'],dn:['牛排屋88 那霸機場店','空港食堂'],w:'第 5 天早上排國際通最後採買，中午在機場附近吃，下午到機場旁（Outlet、iiAS、DMM 水族館或豐崎海灘），最後在機場吃點心、看飛機、吃晚餐。這天是照完整一天排的，請依回程航班時間調整，例如提早到機場、改在機場吃午餐。'}}}};
 // 機場航廈裡的景點和店，只排在最後一天（回程日）
 const LAST_AREAS=new Set(['那霸機場']);
@@ -2415,6 +2417,9 @@ function plan(o){
       for(const gr of fx.g){ // 指定的每一組都排（這幾個景點時間都不長，帶小孩、長輩也排得下）
         const c=free.filter(x=>!sel.includes(x)&&(gr.includes(x.n)||gr.includes(x.a))).map(x=>[x,PK(x.n)?-1:gr.includes(x.n)?gr.indexOf(x.n):50,ss(x)]).sort((a,b)=>a[1]-b[1]||b[2]-a[2]);
         if(c.length)sel.push(c[0][0])}
+      if(fx.fill&&sel.length<fx.g.length){
+        const c=free.filter(x=>!sel.includes(x)&&fx.fill.includes(x.a)).sort((a,b)=>fx.fill.indexOf(a.a)-fx.fill.indexOf(b.a)||ss(b)-ss(a));
+        while(sel.length<fx.g.length&&c.length)sel.push(c.shift())}
       if(sel.length){
         sel.forEach(x=>{uS.add(x);dS.add(x)});return sel}
     }
@@ -2457,7 +2462,8 @@ function plan(o){
     const RF=resFood(o,d),keep=p=>{const q=p.filter(x=>!RF.has(x.n)&&(d===o.days-1||!LAST_AREAS.has(x.a)));return q.length?q:p};
     const day=p=>{const q=keep(p).filter(x=>!NIGHT(x));return q.length?q:keep(p)};
     const pref=(p,k)=>{const f=daySpots(o,d);if(f&&f[k]){const q=p.filter(x=>f[k].includes(x.n)&&!uF.has(x));if(q.length)return q}return p};
-    const lunch=mark(ate(pick(pref(once(day(food('m'))),'ln'),fsM,s[0].a,uF,dF,fs)));
+    const dnT=(daySpots(o,d)||{}).dn||[],noDn=p=>{const q=p.filter(x=>!dnT.includes(x.n));return q.length?q:p}; // 晚餐指定的店，午餐先不排
+    const lunch=mark(ate(pick(pref(once(noDn(day(food('m')))),'ln'),fsM,s[0].a,uF,dF,fs)));
     const snack=mark(pick(pref(day(food('s')),'sn'),fs,(s[1]||s[0]).a,uF,dF));
     const nm=nightS.find(x=>!uS.has(x)&&zoneOf(x.a)===zoneOf(s[s.length-1].a));
     if(nm)uS.add(nm);

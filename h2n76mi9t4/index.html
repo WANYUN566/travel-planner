@@ -1733,6 +1733,7 @@ F:[
 ["Orion 啤酒名護工廠", "名護市", "s", 2, 1.5, 0, 1, "沖繩在地啤酒工廠，可參觀與試飲，開車的人不能喝"],
 ["名護鳳梨園", "名護市", "k", 2, 1, 1, 1, "搭鳳梨造型車逛園區，還有鳳梨甜點"],
 ["許田休息站（道の駅許田）", "名護市", "s", 1, 0.5, 1, 1, "北部自駕常停的休息站，買特產和小吃"],
+["賞鯨（ホエールウォッチング）", "那霸", "n", 3, 3.5, 1, 1, "只有冬天（大約 1～3 月）才有，從那霸的港口搭船出海約 3～4 小時，要先預約；容易暈船的人記得先吃暈船藥"],
 ["琉球村", "恩納村", "k", 2, 2, 1, 1, "古民家主題村，看傳統表演、做手作體驗"],
 ["青之洞窟（真榮田岬）", "恩納村", "n", 3, 3, 0, 2, "藍色洞窟浮潛熱點，要參加業者行程，海況不好會停"],
 ["座喜味城跡", "讀谷村", "h", 1, 1, 1, 2, "世界遺產城跡，曲線石牆很好拍"],
@@ -1785,6 +1786,8 @@ F:[
 ["Banta Cafe（星野集團）", "讀谷村", "s", "c", 2, 0, 0, "懸崖海景咖啡廳與輕食"],
 ["鶴亀堂ぜんざい", "讀谷村", "s", "c", 1, 0, 1, "座喜味城跡旁黑糖紅豆刨冰"],
 ["百年古家 大家（うふやー）", "名護市", "m", "r", 2, 0, 0, "琉球古民家阿古豬涮涮鍋"],
+["ちゃぁぶ～ 名護店", "名護市", "m", "r", 2, 0, 0, "古民家風的阿古豬涮涮鍋（なべしゃぶ），只有晚上營業，週三公休"],
+["拉麵暖暮 名護店", "名護市", "m", "r", 1, 0, 0, "福岡來的九州豚骨拉麵，營業到很晚，宵夜也吃得到"],
 ["今帰仁そば", "今歸仁", "m", "f", 1, 0, 0, "古民家柴火熬湯三層肉麵"],
 ["海音 KANON（長浜ビーチリゾート）", "今歸仁", "m", "r", 2, 0, 0, "隱密海灘旁漢堡排與咖哩"],
 ["喫茶ハチドリ", "今歸仁", "s", "c", 1, 0, 1, "手作甜點與咖啡簡餐"],
@@ -2409,6 +2412,8 @@ NOBEEF.add('八張牛肉麵');
 ['阿霞飯店','阿江炒鱔魚','城邊真味鱔魚意麵','開元紅燒土魠魚羹','東香台菜海味料理','予島 YuDao'].forEach(n=>NOSEA.add(n));
 ['杋扎徠原住民小吃','紅瓦屋老地方文化美食餐廳','望海巴耐'].forEach(n=>NOSEA.add(n));
 // 只做白天的店（午餐、早餐、早午餐、市場收得早），不會排成晚餐
+// 只有晚上營業的店，不會排成午餐
+const DINNER=new Set(['ちゃぁぶ～ 名護店']);
 const LUNCH=new Set(['三角市場 瀧波食堂','函館朝市 きくよ食堂 本店','しらさ食堂（Shirasa 食堂）','西嶼大池排骨麵','Cafe Yabusachi（カフェ やぶさち）','邱家小卷米粉','富盛號碗粿','開元紅燒土魠魚羹','築地場外市場海鮮丼','金門廣東粥','阿開肉圓','古宇利島蝦蝦飯（Shrimp Wagon）','KOURI SHRIMP（古宇利蝦蝦飯）']);
 ['周氏蝦捲','陳家蚵捲','土城海產店','海鮮料理濱之家（浜の家）','古宇利島蝦蝦飯（Shrimp Wagon）','中本鮮魚天婦羅店（中本鮮魚てんぷら店）'].forEach(n=>NOSEA.add(n));
 // 北海道：海鮮、生食、牛肉的店
@@ -2569,7 +2574,7 @@ function plan(o){
     const noDn=p=>{const q=p.filter(x=>!dnT.includes(x.n)&&!tagsOf(x).some(k=>dnTag.has(k)));return q.length?q:p}; // 晚餐指定的店和同類的店，午餐先不排
     const fxd=daySpots(o,d),LY=fxd&&fxd.seq&&s.length===fxd.g.length?fxd:null;
     const SW=LY&&LY.swapLS&&once(day(food('s'))).some(x=>LY.ln.includes(x.n)&&!uF.has(x)),lnM=SW?'s':'m',fdF=dayFood(o,d),snM=SW||(fdF&&fdF.snM&&once(day(food('m')),1).some(x=>fdF.sn.includes(x.n)&&!uF.has(x)))?'m':'s';
-    const lunch={...mark(ate(pick(pref(once(noDn(day(food(lnM)))),'ln'),x=>fsM(x,skipL),(LY?s[LY.at.ln]:s[0]).a,uF,dF,fs))),kind:'用餐'};
+    const lunch={...mark(ate(pick(pref(once(noDn((p=>{const q=p.filter(x=>!DINNER.has(x.n));return q.length?q:p})(day(food(lnM))))),'ln'),x=>fsM(x,skipL),(LY?s[LY.at.ln]:s[0]).a,uF,dF,fs))),kind:'用餐'};
     const noSn=BIG.has(o.dest)&&!(LY&&LY.sn)&&!keep(food('s')).some(x=>!uF.has(x)&&curZ.has(zoneOf(x.a)));
     const snack=noSn?null:{...mark(ate(pick(pref(once(day(food(snM)),1),'sn'),x=>fsM(x,skipL),(LY?s[LY.at.sn]:(s[1]||s[0])).a,uF,dF,fs),1)),kind:'點心'};
     const nm=nightS.find(x=>!uS.has(x)&&zoneOf(x.a)===zoneOf(s[s.length-1].a));
